@@ -16,6 +16,12 @@ FILTERS = ('drawtext', 'subtitles', 'showcqt', 'showspectrum', 'showwaves', 'ave
 failed = 1          # until run() gets to the end
 
 
+def expect(ok, problem):
+    """Used instead of `assert`, which PyInstaller removes from the finished app (optimize=1)."""
+    if not ok:
+        raise RuntimeError(problem)
+
+
 def _wait(ready, seconds):
     end = time.time() + seconds
     while time.time() < end:
@@ -34,30 +40,30 @@ def _listed(kind):
 def _interface(window, api):
     # the list of file types on the first page comes from Python, so it also proves the bridge works
     text = _wait(lambda: window.evaluate_js("(document.querySelector('.empty small') || {}).textContent || ''"), 60)
-    assert text and '.mp4' in text, f'the interface did not load ({text!r})'
-    assert not window.evaluate_js("!!document.querySelector('.warn')"), 'the interface reports FFmpeg missing'
+    expect(text and '.mp4' in text, f'the interface did not load ({text!r})')
+    expect(not window.evaluate_js("!!document.querySelector('.warn')"), 'the interface reports FFmpeg missing')
 
 
 def _ffmpeg_features(window, api):
     needed = {*AUDIO_ENCODERS.values(), *SOFTWARE.values(), *(f[1] for f in FORMATS.values())}
     missing = (needed - _listed('encoders')) | (set(FILTERS) - _listed('filters'))
-    assert not missing, f'FFmpeg lacks {sorted(missing)}'
+    expect(not missing, f'FFmpeg lacks {sorted(missing)}')
 
 
 def _fonts(window, api):
-    assert len(api.info()['fonts']) > 3, f'fonts found: {api.info()["fonts"]}'
+    expect(len(api.info()['fonts']) > 3, f'fonts found: {api.info()["fonts"]}')
 
 
 def _convert(api, target, path, opts):
     api.clear(target, False)
-    assert api.add_paths(target, [path]) == 1, 'file was not added'
-    assert api.start(target, {'workers': 1, 'ifExists': 'overwrite', **opts}), 'did not start'
+    expect(api.add_paths(target, [path]) == 1, 'file was not added')
+    expect(api.start(target, {'workers': 1, 'ifExists': 'overwrite', **opts}), 'did not start')
     engine = api._engines[target]
-    assert _wait(lambda: not engine.running, 180), 'timed out'
+    expect(_wait(lambda: not engine.running, 180), 'timed out')
     job = next(iter(engine.jobs.values()))
-    assert job.status == 'done', f'{job.status}: {job.message}'
+    expect(job.status == 'done', f'{job.status}: {job.message}')
     codec, duration = ffmpeg.probe(job.dest)
-    assert codec and 2.5 < duration < 3.5, f'bad output: {codec}, {duration}s'
+    expect(codec and 2.5 < duration < 3.5, f'bad output: {codec}, {duration}s')
     return job
 
 
@@ -73,7 +79,7 @@ def _conversions(window, api):
             job = _convert(api, 'video', song, {'video': {**video, **change}})
             print(f'     {change}: {job.message}', flush=True)
         shot = api.preview(video)
-        assert shot.get('image'), f'preview: {shot}'
+        expect(shot.get('image'), f'preview: {shot}')
         for fmt in FORMATS:
             _convert(api, 'audio', job.dest, {'format': fmt})
 
@@ -81,7 +87,7 @@ def _conversions(window, api):
 def _downloader(window, api):
     import yt_dlp           # a secure connection also proves the bundled certificates are found
     with yt_dlp.YoutubeDL({'quiet': True}) as ydl:
-        assert ydl.urlopen('https://github.com').status == 200
+        expect(ydl.urlopen('https://github.com').status == 200, 'no secure connection')
 
 
 def run(window, api):

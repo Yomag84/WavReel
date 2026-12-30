@@ -46,7 +46,7 @@ cd app
 ./build.sh   # dist/WavReel-mac-apple-silicon.dmg or dist/WavReel-mac-intel.dmg
 ```
 
-The result matches the Mac it is built on. GitHub builds and tests both kinds after every push that changes the app: open the latest run of **macOS build** under Actions and download them from its Artifacts. Pushing a tag such as `v1.0.0` also publishes them as a release.
+The result matches the Mac it is built on. It may also need a macOS as new as that Mac's, especially with Homebrew's Python, so share the GitHub builds rather than your own. GitHub builds and tests both kinds after every push that changes the app: open the latest run of **macOS build** under Actions and download them from its Artifacts. Pushing a tag such as `v1.0.0` also publishes them as a release.
 
 ## Keeping downloads working
 

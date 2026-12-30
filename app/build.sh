@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 check=''
 case "${1:-}" in '') ;; --check) check=1 ;; *) echo "Unknown option: $1" >&2; exit 1 ;; esac
 [ "$(uname -sm)" = 'Linux x86_64' ] || { echo 'build.sh runs on 64-bit Intel/AMD Linux.' >&2; exit 1; }
-version=${WAVREEL_VERSION:-1.0.0}
+version=${WAVREEL_VERSION:-1.1.0}
 
 if [ ! -x ffmpeg/ffmpeg ] || [ ! -x ffmpeg/ffprobe ]; then
     echo '== Downloading FFmpeg =='

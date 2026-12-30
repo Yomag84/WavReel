@@ -1,6 +1,6 @@
 name: Linux build
 
-# Every run keeps the package as a download on its page. Pushing a tag such as v1.0.0-linux also puts it on a release.
+# Every run keeps the package as a download on its page. Pushing a tag such as v1.1.0-linux also puts it on a release.
 on:
   push:
     branches: [linux]

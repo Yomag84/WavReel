@@ -218,8 +218,11 @@ def main():
         min_size=(860, 560), background_color='#0f1115')
     GLib.set_prgname('wavreel')         # ties the window to wavreel.desktop, for its name and icon in the dock
     # http_server: module scripts from the Vite build don't load over file://
-    webview.start(selfcheck.run if checking else None, (window, api) if checking else None, http_server=True, gui='gtk', debug='--debug' in sys.argv,
-                  icon=os.path.abspath(os.path.join(HERE, '..', 'assets', 'icon.png')))
+    try:
+        webview.start(selfcheck.run if checking else None, (window, api) if checking else None, http_server=True, gui='gtk', debug='--debug' in sys.argv,
+                      icon=os.path.abspath(os.path.join(HERE, '..', 'assets', 'icon.png')))
+    finally:
+        api._player.stop()      # removes the converted pieces of what was playing
     if checking:
         sys.exit(selfcheck.failed)
 

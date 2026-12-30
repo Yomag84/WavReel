@@ -15,7 +15,7 @@ a = Analysis(
     ['backend/main.py'],
     pathex=['backend'],
     binaries=ffmpeg_files,
-    datas=[('ui/dist', 'ui'), *collect_data_files('yt_dlp_ejs')],
+    datas=[('ui/dist', 'ui'), ('licenses', 'licenses'), ('../LICENSE', 'licenses'), *collect_data_files('yt_dlp_ejs')],
     hiddenimports=['yt_dlp_ejs'],
     hookspath=[],
     hooksconfig={},

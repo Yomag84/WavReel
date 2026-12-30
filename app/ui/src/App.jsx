@@ -248,7 +248,9 @@ export default function App() {
   const eta = running && meta.overall > 0.02 ? meta.elapsed / meta.overall - meta.elapsed : 0
 
   return (
-    <div className={`app ${theater ? 'theater' : ''}`}>
+    // a clicked button gives up the focus, so Space goes back to meaning play or pause
+    <div className={`app ${theater ? 'theater' : ''}`}
+         onClick={(e) => { if (e.detail && document.activeElement?.tagName === 'BUTTON') document.activeElement.blur() }}>
       <header className="topbar">
         <div className="brand">
           <img className="logo" src="./logo.svg" alt="" />

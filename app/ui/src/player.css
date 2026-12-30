@@ -118,8 +118,9 @@ kbd { font: inherit; color: var(--text); background: var(--panel-2); border: 1px
 .tr .file { display: flex; align-items: center; gap: 8px; }
 .tr .file > div { min-width: 0; }
 
+@container (max-width: 960px) { .controls { grid-template-columns: auto 1fr auto; } .group.main { justify-content: center; } }
 /* narrow: playback buttons on their own row, everything else below */
-@container (max-width: 690px) {
+@container (max-width: 790px) {
   .controls { grid-template-columns: 1fr auto; row-gap: 2px; }
   .group.main { grid-column: 1 / -1; grid-row: 1; justify-content: center; }
 }

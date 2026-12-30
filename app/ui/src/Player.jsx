@@ -399,7 +399,7 @@ export default function Player({ ref, active, recursive, toast, onNow, onConvert
     if (e.metaKey || e.ctrlKey || e.altKey) return
     if (/^(TEXTAREA|SELECT)$/.test(el.tagName) || (el.tagName === 'INPUT' && !/^(range|checkbox)$/.test(el.type))) return
     if (el.type === 'range' && e.key.startsWith('Arrow')) return
-    if (e.key === ' ' && /^(BUTTON|INPUT)$/.test(el.tagName)) return
+    if (e.key === ' ' && /^(BUTTON|INPUT)$/.test(el.tagName) && el.type !== 'range') return
     if (el.getAttribute?.('role') === 'tab' && e.key.startsWith('Arrow')) return
     const act = {
       ' ': toggle, k: toggle, ArrowLeft: () => nudge(-5), ArrowRight: () => nudge(5), j: () => nudge(-10), l: () => nudge(10),

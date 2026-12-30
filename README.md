@@ -15,6 +15,10 @@
 
 **Download.** Paste links from YouTube, TikTok, Instagram, Facebook, X, Vimeo, Reddit and [many other sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md). Choose the quality (360p to 4K), audio only, subtitles and playlists. Only download videos you have the right to save, and follow each site's terms.
 
+## Get it
+
+Download `WavReel.exe` from the [latest release](https://github.com/Yomag84/WavReel/releases/latest) and open it. There is nothing to install. Windows may warn that the publisher is unknown, because the app isn't code-signed.
+
 ## Build it
 
 You need Windows, Python 3.12+, Node.js 20+ and a shared build of [FFmpeg 7 or newer](https://www.gyan.dev/ffmpeg/builds/).
@@ -27,6 +31,8 @@ cd app
 .\build.ps1          # one portable file: dist\WavReel.exe
 .\build.ps1 -Folder  # a folder that starts faster: dist\WavReel\
 ```
+
+To add a folder build to your Start menu and desktop, run `.\install.ps1`. `.\install.ps1 -Uninstall` removes it.
 
 Video sites change often. If downloads stop working, build again to pick up the latest yt-dlp. Some YouTube formats also need Node.js or Deno installed on the computer running the app.
 
@@ -55,3 +61,7 @@ Tests: `.venv\Scripts\python -m unittest discover tests`
 The interface is in `app/ui` (React). `Video2Audio.py` is the original command-line version.
 
 Built on [FFmpeg](https://ffmpeg.org) and [yt-dlp](https://github.com/yt-dlp/yt-dlp).
+
+## Licence
+
+The source code is under the [MIT licence](LICENSE). The packaged `WavReel.exe` includes FFmpeg and other GPL software, so that file as a whole is shared under the GPL, version 3. See [third-party licences](app/licenses/THIRD-PARTY.md).

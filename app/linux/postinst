@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+# compiled here, because each distribution has its own version of Python
+[ "$1" != configure ] || /usr/bin/python3 -m compileall -q /usr/lib/wavreel/backend /usr/lib/wavreel/vendor || true

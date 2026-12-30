@@ -132,26 +132,40 @@ export default function App() {
     call('gpu').then(setGpu).catch(() => {})
   }, [])
 
-  // Drag & drop: the actual paths are delivered by the Python side.
+  // Drag & drop: only the Python side knows the actual paths.
   useEffect(() => {
     let depth = 0
+    // false while reordering the playlist
+    const files = (e) => [...(e.dataTransfer?.types || [])].some((t) => t === 'Files' || t === 'text/uri-list')
+    // without this, WebKit leaves the app and opens the dropped file instead
+    const over = (e) => { if (files(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy' } }
     const enter = (e) => {
-      if (![...(e.dataTransfer?.types || [])].includes('Files')) return      // reordering the playlist
+      if (!files(e)) return
       e.preventDefault(); depth++; setDragging(true)
     }
     // A null relatedTarget means the drag left the window (or was cancelled), which
     // also covers dragleave events the counter missed and would otherwise strand the overlay.
     const leave = (e) => { depth = Math.max(0, depth - 1); if (!depth || !e.relatedTarget) { depth = 0; setDragging(false) } }
-    const drop = () => { depth = 0; setDragging(false) }
-    window.__onDropped = (n) => { drop(); showToast(n ? `Added ${plural(n)}` : downloading ? 'Paste links here instead of dropping files' : `No new ${page.noun}s found`); refresh() }
-    // Capture phase: the Python drop handler stops propagation at the document,
-    // so a bubbling listener on window would never see the drop.
+    const drop = async (e) => {
+      depth = 0; setDragging(false)
+      if (!files(e)) return
+      e.preventDefault()
+      const paths = await call('take_dropped')
+      const recursive = window.__recursive !== false
+      if (!paths?.length) return
+      if (window.__target === 'player') { window.__playerDropped(await call('player_expand', paths, recursive)); return }
+      const n = await call('add_paths', window.__target || 'audio', paths, recursive)
+      showToast(n ? `Added ${plural(n)}` : downloading ? 'Paste links here instead of dropping files' : `No new ${page.noun}s found`)
+      refresh()
+    }
     window.addEventListener('dragenter', enter, true)
     window.addEventListener('dragleave', leave, true)
+    window.addEventListener('dragover', over, true)
     window.addEventListener('drop', drop, true)
     return () => {
       window.removeEventListener('dragenter', enter, true)
       window.removeEventListener('dragleave', leave, true)
+      window.removeEventListener('dragover', over, true)
       window.removeEventListener('drop', drop, true)
     }
   }, [refresh, showToast]) // eslint-disable-line -- refresh changes with the page

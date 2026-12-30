@@ -1,0 +1,51 @@
+name: Linux build
+
+# Every run keeps the package as a download on its page. Pushing a tag such as v1.0.0-linux also puts it on a release.
+on:
+  push:
+    branches: [linux]
+    tags: ['v*-linux']
+    paths: ['app/**', '.github/workflows/linux.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write       # only used to add the package to a release
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build
+        run: |
+          case "$GITHUB_REF" in refs/tags/v*) v="${GITHUB_REF_NAME#v}"; export WAVREEL_VERSION="${v%-linux}" ;; esac
+          ./build.sh
+      - name: Install
+        run: sudo apt-get update && sudo apt-get install -y ./dist/WavReel-linux-x86_64.deb xvfb
+      - name: Unit tests
+        run: PYTHONPATH=/usr/lib/wavreel/vendor /usr/bin/python3 -m unittest discover tests
+      - name: Check the installed app
+        timeout-minutes: 10
+        run: xvfb-run -a wavreel --self-check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WavReel-linux-x86_64
+          path: app/dist/WavReel-linux-x86_64.deb
+          if-no-files-found: error
+      - name: Add the package to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --latest=false --generate-notes
+          gh release upload "$GITHUB_REF_NAME" dist/*.deb --clobber

@@ -1,6 +1,6 @@
 <p align="center"><img src="app/assets/logo.svg" width="96" alt="WavReel logo"></p>
 <h1 align="center">WavReel</h1>
-<p align="center">Turn video into audio, audio into video, and links into files. A desktop app for Mac.</p>
+<p align="center">Turn video into audio, audio into video, and links into files. A desktop app for Linux.</p>
 
 ## What it does
 
@@ -10,7 +10,7 @@
 - bars, spectrum, waveform, spectrogram or stereo-scope visualizers
 - titles filled in from each file's tags, lyrics and subtitles (`.lrc`, `.srt`, `.vtt`, `.ass`), a progress bar, elapsed time and a logo
 - presets for YouTube, Shorts/Reels/TikTok and square or portrait posts, up to 4K
-- MP4, MKV, MOV or WebM; hardware encoding on Apple silicon
+- MP4, MKV, MOV or WebM; hardware encoding on NVIDIA graphics cards
 - trimming, fades, volume and loudness levelling, with a live preview
 
 **Download.** Paste links from YouTube, TikTok, Instagram, Facebook, X, Vimeo, Reddit and [many other sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md). Choose the quality (360p to 4K), audio only, subtitles and playlists. Only download videos you have the right to save, and follow each site's terms.
@@ -22,32 +22,30 @@
 - fit, fill, rotate, mirror and colour adjustments, full screen, and saving a frame as a picture
 - keyboard shortcuts for everything, listed under Info
 
-Formats macOS can't play itself, such as MKV and AVI, are converted while they play; the file isn't changed.
+Formats the player can't open directly, such as MKV and AVI, are converted while they play; the file isn't changed.
 
 ## Install
 
-This is the Mac source. The Windows app has its own source on the [`main` branch](https://github.com/Yomag84/WavReel/tree/main); the two are kept separate and never merged.
+This is the Linux source. [Windows](https://github.com/Yomag84/WavReel/tree/main) and [Mac](https://github.com/Yomag84/WavReel/tree/mac) have their own; the three are kept separate and never merged.
 
-There is one disk image for each kind of Mac (Apple menu > About This Mac shows which you have):
+`WavReel-linux-x86_64.deb` is tested on Ubuntu 24.04 and 26.04, on 64-bit Intel and AMD computers. Systems based on those, such as Linux Mint 22, and Debian 12 or newer should also work. In the folder you saved it to:
 
-- `WavReel-mac-apple-silicon.dmg` for M1 and newer
-- `WavReel-mac-intel.dmg` for Intel
+```bash
+sudo apt install ./WavReel-linux-x86_64.deb
+```
 
-Both need macOS 12 or newer. Open the image and drag WavReel to Applications. The app isn't signed with an Apple developer certificate, so macOS blocks it the first time: open it once, then go to System Settings > Privacy & Security and click **Open Anyway**.
+Then open WavReel from your apps, or run `wavreel`. To remove it: `sudo apt remove wavreel`.
 
 ## Build it
 
-You need Python 3.12+ and Node.js 20+. FFmpeg is downloaded for you, unless you put your own `ffmpeg` and `ffprobe` in `app/ffmpeg/`.
+On one of the systems above, you need Python 3 with venv, Node.js 20+, curl and xz. FFmpeg is downloaded for you, unless you put your own `ffmpeg` and `ffprobe` in `app/ffmpeg/`.
 
 ```bash
 cd app
-./build.sh               # for this kind of Mac
-./build.sh all --check   # Apple silicon and Intel, testing each one (needs an Apple silicon Mac)
+./build.sh
 ```
 
-The disk images are saved in `app/dist/`. Apple silicon Macs build the Intel version through Rosetta.
-
-GitHub builds and tests both kinds after every push to `mac` that changes the app: open the latest run of **macOS build** under Actions and download them from its Artifacts. Pushing a tag such as `v1.0.0-mac` also publishes them as a release.
+The package is saved in `app/dist/`. After installing it, `wavreel --self-check` tests that everything works.
 
 ## Keeping downloads working
 
@@ -55,15 +53,15 @@ Video sites change often. If downloads stop working, build again to pick up the 
 
 ## Run from source
 
+Install the package once, which brings in the system libraries, then:
+
 ```bash
 cd app
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
 (cd ui && npm install && npm run build)
-.venv/bin/python backend/main.py
+PYTHONPATH=/usr/lib/wavreel/vendor python3 backend/main.py
 ```
 
-Tests: `.venv/bin/python -m unittest discover tests`
+Tests: `PYTHONPATH=/usr/lib/wavreel/vendor python3 -m unittest discover tests`
 
 ## How it is organised
 
@@ -75,7 +73,7 @@ Tests: `.venv/bin/python -m unittest discover tests`
 | `player.py` | Player: file details, subtitles, and converting while playing |
 | `render.py` | Builds the picture for audio to video |
 | `encoders.py`, `ffmpeg.py` | Encoder settings; finding and running FFmpeg |
-| `selfcheck.py` | `--self-check`, which tests a finished build |
+| `selfcheck.py` | `--self-check`, which tests an installed app |
 
 The interface is in `app/ui` (React).
 
@@ -83,4 +81,4 @@ Built on [FFmpeg](https://ffmpeg.org) and [yt-dlp](https://github.com/yt-dlp/yt-
 
 ## Licence
 
-The source code is under the [MIT licence](LICENSE). The packaged `WavReel.app` includes FFmpeg and other GPL software, so that file as a whole is shared under the GPL, version 3. See [third-party licences](app/licenses/THIRD-PARTY.md).
+The source code is under the [MIT licence](LICENSE). The `.deb` package includes FFmpeg and other GPL software, so that package as a whole is shared under the GPL, version 3. See [third-party licences](app/licenses/THIRD-PARTY.md).

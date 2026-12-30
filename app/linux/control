@@ -1,0 +1,13 @@
+Package: wavreel
+Version: @VERSION@
+Architecture: amd64
+Maintainer: WavReel <noreply@github.com>
+Installed-Size: @SIZE@
+Section: video
+Priority: optional
+Homepage: https://github.com/Yomag84/WavReel
+Depends: python3 (>= 3.11), python3-gi, python3-gi-cairo, python3-brotli, ca-certificates, xdg-utils, gir1.2-gtk-3.0, gir1.2-webkit2-4.1, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-plugins-bad, gstreamer1.0-libav, gstreamer1.0-gl, gstreamer1.0-pulseaudio | gstreamer1.0-pipewire, fonts-dejavu-core, fonts-liberation | fonts-liberation2
+Suggests: nodejs
+Description: convert and play video and audio, and download videos
+ WavReel turns video into audio, audio into video with visualizers and
+ titles, and links into files. It also has a player for almost any format.

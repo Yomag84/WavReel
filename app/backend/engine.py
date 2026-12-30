@@ -11,7 +11,7 @@ TEMP_TAG = '.converting'
 
 
 def path_key(path):
-    """Same key for names that are the same file: Mac disks normally ignore case."""
+    """Same key for names that are the same file: USB sticks and shared folders often ignore case."""
     return path.lower()
 
 

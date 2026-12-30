@@ -3,9 +3,22 @@ import json
 import os
 import subprocess
 import sys
+import threading
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+if os.path.isdir(os.path.join(HERE, '..', 'vendor')):       # the installed app brings its own copies of these
+    sys.path.insert(1, os.path.join(HERE, '..', 'vendor'))
+os.environ['WEBKIT_GST_ENABLE_HLS_SUPPORT'] = '1'           # how the player gets files that are converted as they play
+if os.path.exists('/proc/driver/nvidia'):                   # WebKit often shows an empty window with NVIDIA's driver
+    os.environ.setdefault('WEBKIT_DISABLE_DMABUF_RENDERER', '1')
+
+import gi
+
+gi.require_version('Gtk', '3.0')
+gi.require_version('WebKit2', '4.1')
 import webview
-from webview.dom import DOMEventHandler
+from gi.repository import Gio, GLib
+from webview.platforms import gtk as gtk_window
 
 import ffmpeg
 import player
@@ -19,9 +32,31 @@ APP_TITLE = 'WavReel'
 
 
 def ui_index():
-    if hasattr(sys, '_MEIPASS'):
-        return os.path.join(sys._MEIPASS, 'ui', 'index.html')
-    return os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ui', 'dist', 'index.html')
+    return os.path.join(HERE, '..', 'ui', 'dist', 'index.html')
+
+
+def downloads_dir():
+    """The Downloads folder, which has a translated name on many computers."""
+    folder = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD)
+    return os.path.join(folder or os.path.join(os.path.expanduser('~'), 'Downloads'), APP_TITLE)
+
+
+def show_in_files(path):
+    """Open the file manager with a file selected, or just its folder if the file manager can't do that."""
+    try:
+        Gio.bus_get_sync(Gio.BusType.SESSION).call_sync(
+            'org.freedesktop.FileManager1', '/org/freedesktop/FileManager1', 'org.freedesktop.FileManager1',
+            'ShowItems', GLib.Variant('(ass)', ([GLib.filename_to_uri(path)], '')), None,
+            Gio.DBusCallFlags.NONE, 5000)
+    except GLib.Error:
+        open_folder(os.path.dirname(path))
+
+
+def open_folder(path):
+    try:
+        subprocess.run(['xdg-open', path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
 
 
 class Api:
@@ -34,6 +69,7 @@ class Api:
     def __init__(self):
         self._engines = {'audio': ExtractEngine(), 'video': ComposeEngine(), 'download': DownloadEngine()}
         self._player = player.Player()
+        self._dropped = Dropped()
 
     def _win(self):
         return webview.windows[0]
@@ -44,7 +80,7 @@ class Api:
             'ffmpeg': os.path.exists(ffmpeg.FFMPEG) or bool(ffmpeg.BIN_DIR),
             'extensions': {t: sorted(e.extensions) for t, e in self._engines.items()},
             'fonts': render.available_fonts(),
-            'downloads': os.path.join(os.path.expanduser('~'), 'Downloads', APP_TITLE),
+            'downloads': downloads_dir(),
         }
 
     def gpu(self):
@@ -63,6 +99,9 @@ class Api:
     def add_paths(self, target, paths, recursive=True):
         return self._engines[target].add_paths(paths or [], recursive)
 
+    def take_dropped(self):
+        return self._dropped.take()
+
     def add_links(self, text, options=None, playlist=False):
         return self._engines['download'].add_links(text, options, playlist)
 
@@ -75,7 +114,7 @@ class Api:
         return self._open('Image', render.IMAGE_EXTENSIONS, multiple)
 
     def _open(self, label, extensions, multiple):
-        exts = ';'.join(f'*{e}' for e in sorted(extensions))
+        exts = ';'.join(f'*{e}' for ext in sorted(extensions) for e in (ext, ext.upper()))      # .MP4 too
         return list(self._win().create_file_dialog(
             webview.FileDialog.OPEN, allow_multiple=multiple,
             file_types=(f'{label} files ({exts})', 'All files (*.*)')) or [])
@@ -106,9 +145,9 @@ class Api:
         return self._engines['video'].preview(opts or {}, job_id)
 
     def reveal(self, path):
-        """Open Finder at a folder, or with a file selected."""
+        """Open the file manager at a folder, or with a file selected."""
         if path and os.path.exists(path):
-            subprocess.Popen(['open', path] if os.path.isdir(path) else ['open', '-R', path])
+            threading.Thread(target=open_folder if os.path.isdir(path) else show_in_files, args=(path,), daemon=True).start()
 
     # ---- player
 
@@ -151,21 +190,24 @@ class Api:
         self._win().toggle_fullscreen()
 
 
-def bind_drop(window, api):
-    def on_drop(event):
-        files = event.get('dataTransfer', {}).get('files', [])
-        paths = [f.get('pywebviewFullPath') for f in files if f.get('pywebviewFullPath')]
-        if paths:
-            recursive = window.evaluate_js('window.__recursive !== false')
-            target = window.evaluate_js('window.__target') or 'audio'
-            if target == 'player':
-                window.evaluate_js(f'window.__playerDropped({json.dumps(api.player_expand(paths, recursive))})')
-                return
-            added = api.add_paths(target, paths, recursive)
-            window.evaluate_js(f'window.__onDropped && window.__onDropped({added})')
+class Dropped:
+    """The files being dragged over the window. The page can't see their paths, so it asks for them after a drop."""
 
-    window.dom.document.events.dragover += DOMEventHandler(lambda e: None, True, True)
-    window.dom.document.events.drop += DOMEventHandler(on_drop, True, True)
+    def __init__(self):
+        self.drag, self.paths = None, []
+        browser = gtk_window.BrowserView
+        browser.on_drag_data = lambda view, widget, drag, x, y, data, info, time: self.seen(drag, data)
+
+    def seen(self, drag, data):
+        if drag != self.drag:       # GTK reports each drag several times, once for each kind of data
+            self.drag, self.paths = drag, []
+        found = [GLib.filename_from_uri(uri)[0] for uri in data.get_uris() or [] if uri.startswith('file:///')]
+        self.paths = found or self.paths
+        return False
+
+    def take(self):
+        paths, self.paths = self.paths, []
+        return paths
 
 
 def main():
@@ -174,11 +216,10 @@ def main():
     window = webview.create_window(
         APP_TITLE, ui_index(), js_api=api, width=1180, height=760,
         min_size=(860, 560), background_color='#0f1115')
-    # When frozen, the window takes the app's icon; in dev, point at the image
-    icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'icon.png')
+    GLib.set_prgname('wavreel')         # ties the window to wavreel.desktop, for its name and icon in the dock
     # http_server: module scripts from the Vite build don't load over file://
-    webview.start(selfcheck.run if checking else bind_drop, (window, api), http_server=True, debug='--debug' in sys.argv,
-                  icon=None if hasattr(sys, '_MEIPASS') else os.path.abspath(icon))
+    webview.start(selfcheck.run if checking else None, (window, api) if checking else None, http_server=True, gui='gtk', debug='--debug' in sys.argv,
+                  icon=os.path.abspath(os.path.join(HERE, '..', 'assets', 'icon.png')))
     if checking:
         sys.exit(selfcheck.failed)
 

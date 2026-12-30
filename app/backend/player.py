@@ -200,8 +200,9 @@ class Stream:
             cmd += ['-map', '0:V:0', '-vf', "bwdif=deint=interlaced,scale='if(gt(iw,ih),-2,min(1080,iw))':"
                     "'if(gt(iw,ih),min(1080,ih),-2)',scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p",
                     '-force_key_frames', f'expr:gte(t,n_forced*{PIECE})']
-            if self.encoder == 'videotoolbox':
-                cmd += ['-c:v', 'h264_videotoolbox', '-b:v', '8M', '-maxrate', '12M', '-bufsize', '16M', '-g', '600']
+            if self.encoder == 'nvenc':     # forced key frames must be complete restarts, or seeking to them shows garbage
+                cmd += ['-c:v', 'h264_nvenc', '-preset', 'p3', '-rc', 'vbr', '-cq', '23', '-b:v', '0',
+                        '-forced-idr', '1', '-g', '600']
             else:
                 cmd += ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-g', '600', '-sc_threshold', '0']
         if self.info['audio']:
@@ -260,6 +261,9 @@ class Stream:
             ended = proc is None or proc.poll() is not None
             if os.path.exists(self._file(n)):
                 return self._file(n)
+            if ended and self.encoder and proc and proc.returncode and self.proc is proc:
+                self.encoder = ''               # the graphics card refused this video: use the processor
+                return self.piece(n)
             if ended or self.first != first:       # failed, or the viewer has jumped somewhere else
                 return None
             time.sleep(0.03)
@@ -405,7 +409,7 @@ class Player:
             if info['converted']:
                 if not info['duration']:
                     return {'error': 'The length of this file could not be read, so it cannot be played'}
-                encoder = 'videotoolbox' if info['video'] and 'h264' in ffmpeg.hardware_encoders().get('apple', ()) else ''
+                encoder = 'nvenc' if info['video'] and 'h264' in ffmpeg.hardware_encoders().get('nvidia', ()) else ''
                 stream = Stream(path, info, int(track or 0), encoder)
                 with self.lock:
                     previous, self.stream = self.stream, stream

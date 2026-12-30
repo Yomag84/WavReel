@@ -25,8 +25,7 @@ QUALITY = {
     'av1':  {'high': 24, 'balanced': 32, 'small': 42},
 }
 SOFTWARE = {'h264': 'libx264', 'hevc': 'libx265', 'vp9': 'libvpx-vp9', 'av1': 'libsvtav1'}
-HARDWARE = {'apple': 'videotoolbox'}   # h264_<x> / hevc_<x>
-APPLE_QUALITY = {'high': 72, 'balanced': 60, 'small': 45}      # VideoToolbox: 1-100, higher is better
+HARDWARE = {'nvidia': 'nvenc'}   # h264_<x> / hevc_<x>
 
 
 
@@ -58,8 +57,9 @@ def video_args(o, fps, vendor=None):
     args = ['-c:v', encoder, '-g', str(fps * 4)]
     q = QUALITY[codec].get(o['quality'], QUALITY[codec]['balanced'])
 
-    if hw == 'videotoolbox':
-        rate = ['-q:v', str(APPLE_QUALITY.get(o['quality'], APPLE_QUALITY['balanced']))]
+    if hw == 'nvenc':
+        args += ['-preset', ('p2', 'p4', 'p6')[speed]]
+        rate = ['-rc', 'vbr', '-cq', str(q + 2), '-b:v', '0']
     elif codec in ('h264', 'hevc'):
         args += ['-preset', ('veryfast', 'medium', 'slow')[speed]]
         rate = ['-crf', str(q)]

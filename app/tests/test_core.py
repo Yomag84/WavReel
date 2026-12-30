@@ -49,13 +49,13 @@ class Encoders(unittest.TestCase):
 
     def test_hardware_choice(self):
         o = render.options({})
-        self.assertEqual(encoders.pick_hardware(o, {'apple': ['h264']}), 'apple')
+        self.assertEqual(encoders.pick_hardware(o, {'nvidia': ['h264']}), 'nvidia')
         self.assertIsNone(encoders.pick_hardware(o, {}))
 
-    def test_apple_quality(self):
-        args = encoders.video_args(render.options({'codec': 'hevc'}), 30, 'apple')
-        self.assertEqual(args[1], 'hevc_videotoolbox')
-        self.assertIn('-q:v', args)
+    def test_nvidia_quality(self):
+        args = encoders.video_args(render.options({'codec': 'hevc'}), 30, 'nvidia')
+        self.assertEqual(args[1], 'hevc_nvenc')
+        self.assertIn('-cq', args)
         self.assertIn('hvc1', args)
 
 

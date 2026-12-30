@@ -1,6 +1,6 @@
-"""`WavReel --self-check`: proves a finished build works, using the real window and the bundled FFmpeg.
+"""`wavreel --self-check`: proves an installed app works, using the real window and the bundled FFmpeg.
 
-Run by the macOS workflow. Prints one line per check; the process exits with 1 if any failed.
+Run by build.sh --check and the Linux workflow. Prints one line per check; the process exits with 1 if any failed.
 """
 import json
 import os
@@ -18,7 +18,7 @@ failed = 1          # until run() gets to the end
 
 
 def expect(ok, problem):
-    """Used instead of `assert`, which PyInstaller removes from the finished app (optimize=1)."""
+    """Used instead of `assert`, which Python skips when it runs optimised."""
     if not ok:
         raise RuntimeError(problem)
 
@@ -112,7 +112,7 @@ def _player(window, api):
 
 
 def _downloader(window, api):
-    import yt_dlp           # a secure connection also proves the bundled certificates are found
+    import yt_dlp           # a secure connection also proves the certificates are found
     with yt_dlp.YoutubeDL({'quiet': True}) as ydl:
         expect(ydl.urlopen('https://github.com').status == 200, 'no secure connection')
 

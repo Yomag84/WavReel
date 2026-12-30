@@ -16,11 +16,12 @@ STILL_FPS = 10          # nothing moves in the picture, so more frames would onl
 
 ASPECTS = {'16:9': (16, 9), '9:16': (9, 16), '1:1': (1, 1), '4:5': (4, 5), '4:3': (4, 3), '21:9': (21, 9)}
 
-# name -> (regular, bold) in the folder of fonts that come with macOS
-FONT_DIR = '/System/Library/Fonts/Supplemental'
-FONT_FILES = {name: (f'{name}.ttf', f'{name} Bold.ttf') for name in
-              ('Arial', 'Verdana', 'Georgia', 'Times New Roman', 'Trebuchet MS', 'Courier New')}
-FONT_FILES['Impact'] = ('Impact.ttf', 'Impact.ttf')
+# name -> (regular, bold); the package asks for both font families to be installed
+FONT_DIR = '/usr/share/fonts/truetype'
+FONT_FILES = {f'Liberation {n}': tuple(f'liberation/Liberation{n}-{w}.ttf' for w in ('Regular', 'Bold'))
+              for n in ('Sans', 'Serif', 'Mono')}
+FONT_FILES |= {f'DejaVu {n}': (f'dejavu/DejaVu{n.replace(" ", "")}.ttf', f'dejavu/DejaVu{n.replace(" ", "")}-Bold.ttf')
+               for n in ('Sans', 'Serif', 'Sans Mono')}
 
 DEFAULTS = {
     'container': 'mp4', 'codec': 'h264', 'encoder': 'auto', 'quality': 'balanced', 'videoBitrate': 8,
@@ -31,7 +32,7 @@ DEFAULTS = {
     'viz': 'bars', 'vizColor1': '#ffffff', 'vizColor2': '#8fa6ff', 'vizPosition': 'bottom',
     'vizHeight': 25, 'vizOpacity': 90, 'vizBars': 64, 'vizGain': 1, 'vizPalette': 'magma',
     'text': True, 'title': '{title}', 'subtitle': '{artist}', 'textPosition': 'bottom', 'textAlign': 'center',
-    'font': 'Arial', 'textSize': 'medium', 'textColor': '#ffffff', 'textStyle': 'shadow',
+    'font': 'Liberation Sans', 'textSize': 'medium', 'textColor': '#ffffff', 'textStyle': 'shadow',
     'progressBar': False, 'progressColor': '#6d8cff', 'timer': False,
     'logo': '', 'logoCorner': 'top-right', 'logoSize': 12, 'logoOpacity': 90,
     'subtitles': 'off',

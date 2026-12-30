@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=WavReel
+Comment=Convert and play video and audio, and download videos
+Exec=wavreel
+Icon=wavreel
+Terminal=false
+Categories=AudioVideo;Audio;Video;
+Keywords=convert;mp3;mp4;player;download;
+StartupWMClass=wavreel

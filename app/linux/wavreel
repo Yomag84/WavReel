@@ -1,0 +1,3 @@
+#!/bin/sh
+# -s and -E keep Python packages and settings from the user's own account out of the app
+exec /usr/bin/python3 -s -E /usr/lib/wavreel/backend/main.py "$@"

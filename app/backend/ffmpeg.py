@@ -3,7 +3,6 @@ import json
 import os
 import shutil
 import subprocess
-import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
@@ -18,14 +17,9 @@ AUDIO_EXTENSIONS = {
     '.aif', '.alac', '.ac3', '.eac3', '.amr', '.ape', '.mka', '.m4b', '.mp2', '.caf', '.wv', '.dts',
 }
 
-# apps opened from Finder don't get the shell's PATH, so Homebrew's Node.js, Deno and FFmpeg would be missed
-os.environ['PATH'] = os.pathsep.join([os.environ.get('PATH', ''), '/opt/homebrew/bin', '/usr/local/bin'])
-
 
 def _bin_dir():
-    """Directory containing ffmpeg/ffprobe: bundled in the app, next to the app, or on PATH."""
-    if hasattr(sys, '_MEIPASS'):
-        return os.path.join(sys._MEIPASS, 'ffmpeg')
+    """Directory containing ffmpeg/ffprobe: the app's own copy, or on PATH."""
     local = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ffmpeg')
     if os.path.isfile(os.path.join(local, 'ffmpeg')):
         return os.path.abspath(local)
@@ -99,14 +93,13 @@ _hardware_lock = threading.Lock()
 
 
 def hardware_encoders():
-    """GPU encoders that really work here, found by encoding a few frames: {'apple': ['h264', 'hevc']}"""
+    """GPU encoders that really work here, found by encoding a few frames: {'nvidia': ['h264', 'hevc']}"""
     global _hardware
 
     def works(pair):
         cmd = [FFMPEG, '-v', 'error', '-nostdin', '-f', 'lavfi', '-i', 'color=s=1280x720:d=0.2',
                '-pix_fmt', 'yuv420p', '-c:v', f'{pair[1]}_{HARDWARE[pair[0]]}',
-               # constant quality needs Apple silicon; Intel Macs fail here and use the processor
-               '-q:v', '60', '-f', 'null', '-']
+               '-f', 'null', '-']
         try:
             return subprocess.run(cmd, capture_output=True, timeout=20).returncode == 0
         except (subprocess.SubprocessError, OSError):

@@ -344,7 +344,7 @@ export default function Player({ ref, active, recursive, toast, onNow, onConvert
   const failed = () => {
     const v = video.current
     if (!v.getAttribute('src') || !media) return
-    if (!media.converted) {     // this Mac can't play it directly after all, so convert it instead
+    if (!media.converted) {     // WebKit can't play it directly after all, so convert it instead
       load(current, { same: true, convert: true, audio: track, at: time, play: resume.current ? resume.current.play : true })
       return
     }
@@ -371,7 +371,7 @@ export default function Player({ ref, active, recursive, toast, onNow, onConvert
   }, [add, toast])
   useEffect(() => { onNow(current && !error ? { name: media?.title || item?.name || '', playing } : null) }, [current, error, media, item?.name, playing, onNow])
 
-  useEffect(() => {       // keyboard media keys and the Mac's Now Playing panel
+  useEffect(() => {       // keyboard media keys and the desktop's media controls
     const m = navigator.mediaSession
     if (!m) return
     try {
@@ -610,7 +610,7 @@ export default function Player({ ref, active, recursive, toast, onNow, onConvert
                 <dt>Playing</dt><dd>{media.converted ? `Converted as it plays${media.video ? ', up to 1080p' : ''}` : 'Original file'}</dd>
               </dl>
               <div className="row">
-                <button className="btn small" onClick={() => call('reveal', current)}>Show in Finder</button>
+                <button className="btn small" onClick={() => call('reveal', current)}>Show in Files</button>
                 <button className="btn small" onClick={() => onConvert(media)}>{media.video ? 'Convert to audio' : 'Make a video'}</button>
               </div>
             </Section>}

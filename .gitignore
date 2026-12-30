@@ -1,0 +1,16 @@
+# build output
+build/
+dist/
+node_modules/
+__pycache__/
+.venv/
+
+# ffmpeg is too large for GitHub; see README for where to put it
+app/ffmpeg/
+*.exe
+*.dll
+
+.claude/
+.idea/
+.vscode/
+cookies*.txt

@@ -1,0 +1,5 @@
+pywebview>=6.2
+pyinstaller>=6.19
+pillow
+# [default] adds the YouTube challenge solver, cover-art and HTTP extras
+yt-dlp[default]

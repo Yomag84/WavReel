@@ -1,6 +1,17 @@
 <p align="center"><img src="app/assets/logo.svg" width="96" alt="WavReel logo"></p>
 <h1 align="center">WavReel</h1>
-<p align="center">Turn video into audio, audio into video, and links into files. A desktop app for Windows.</p>
+<p align="center">Turn video into audio, audio into video, and links into files. A desktop app for Windows, Mac and Linux.</p>
+
+## Download
+
+| Your computer | Download |
+| --- | --- |
+| Windows | [WavReel.exe](https://github.com/Yomag84/WavReel/releases/latest/download/WavReel.exe) |
+| Mac with Apple silicon (M1 or newer) | [WavReel-mac-apple-silicon.dmg](https://github.com/Yomag84/WavReel/releases/download/v1.1.0-mac/WavReel-mac-apple-silicon.dmg) |
+| Mac with Intel | [WavReel-mac-intel.dmg](https://github.com/Yomag84/WavReel/releases/download/v1.1.0-mac/WavReel-mac-intel.dmg) |
+| Linux (Ubuntu 24.04 or newer, Intel or AMD) | [WavReel-linux-x86_64.deb](https://github.com/Yomag84/WavReel/releases/download/v1.1.0-linux/WavReel-linux-x86_64.deb) |
+
+The Mac and Linux versions are still being published. If a link says "Not Found", that file isn't up yet; see [all releases](https://github.com/Yomag84/WavReel/releases).
 
 ## What it does
 
@@ -24,11 +35,17 @@
 
 Formats the player can't open directly, such as MKV and AVI, are converted while they play; the file isn't changed.
 
-## Get it
+## Install
 
-Download `WavReel.exe` from the [latest release](https://github.com/Yomag84/WavReel/releases/latest) and open it. There is nothing to install. Windows may warn that the publisher is unknown, because the app isn't code-signed.
+**Windows.** Open `WavReel.exe`. There is nothing to install. Windows may warn that the publisher is unknown, because the app isn't code-signed.
 
-## Build it
+**Mac.** Needs macOS 12 or newer. Open the disk image and drag WavReel to Applications. macOS blocks it the first time, because the app isn't signed with an Apple developer certificate: open it once, then go to System Settings > Privacy & Security and click **Open Anyway**. Apple menu > About This Mac shows which kind of Mac you have.
+
+**Linux.** In the folder you saved the package to, run `sudo apt install ./WavReel-linux-x86_64.deb`, then open WavReel from your apps. Linux Mint 22 and Debian 12 or newer should also work.
+
+Each version has its own source, kept separate: Windows here on `main`, [Mac](https://github.com/Yomag84/WavReel/tree/mac) and [Linux](https://github.com/Yomag84/WavReel/tree/linux).
+
+## Build it (Windows)
 
 You need Windows, Python 3.12+, Node.js 20+ and a shared build of [FFmpeg 7 or newer](https://www.gyan.dev/ffmpeg/builds/).
 

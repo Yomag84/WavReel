@@ -13,8 +13,8 @@
     "vite": "^8.3.0"
   },
   "dependencies": {
+    "hls.js": "^1.7.5",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   }
 }
-

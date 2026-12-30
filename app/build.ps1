@@ -22,7 +22,8 @@ Copy-Item assets\logo.svg ui\public\logo.svg -Force
 
 Write-Host '== Building UI ==' -ForegroundColor Cyan
 Push-Location ui
-if (-not (Test-Path node_modules)) { npm install }
+npm install      # quick when nothing changed
+if ($LASTEXITCODE) { throw 'npm install failed' }
 npm run build
 if ($LASTEXITCODE) { throw 'UI build failed' }
 Pop-Location

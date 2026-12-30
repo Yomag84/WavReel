@@ -3,10 +3,13 @@ import sys
 import tempfile
 import time
 import unittest
+import urllib.error
+import urllib.request
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'backend'))
 import download
 import encoders
+import player
 import render
 from engine import Engine
 
@@ -76,6 +79,54 @@ class Queue(unittest.TestCase):
             while e.running and time.time() < deadline:
                 time.sleep(0.01)
             self.assertEqual(os.path.basename(next(iter(e.jobs.values())).dest), 'a (1).mp4')
+
+
+class Playback(unittest.TestCase):
+    def test_subtitle_cues(self):
+        text = 'WEBVTT\n\n00:01.000 --> 00:02.500 line:0\n<i>Hi</i> &amp; bye\n\n01:00:00.000 --> 01:00:01.000\nLate\n'
+        self.assertEqual(player._parse_vtt(text), [[1.0, 2.5, 'Hi & bye'], [3600.0, 3601.0, 'Late']])
+
+    def test_what_plays_without_converting(self):
+        h264 = {'codec_name': 'h264', 'pix_fmt': 'yuv420p'}
+        aac = [{'codec_name': 'aac'}]
+        self.assertTrue(player._plays_directly('a.MP4', h264, aac))
+        self.assertFalse(player._plays_directly('a.mkv', h264, aac))
+        self.assertFalse(player._plays_directly('a.mp4', {**h264, 'pix_fmt': 'yuv422p10le'}, aac))
+        self.assertTrue(player._plays_directly('a.flac', None, [{'codec_name': 'flac'}]))
+        self.assertFalse(player._plays_directly('a.wma', None, [{'codec_name': 'wmav2'}]))
+        self.assertFalse(player._plays_directly('a.mp4', h264, [{'codec_name': 'ac3'}]))
+        self.assertTrue(player._plays_directly('a.webm', {'codec_name': 'vp9'}, [{'codec_name': 'opus'}]))
+
+    def test_playlist_covers_the_whole_file(self):
+        stream = player.Stream('x.mkv', {'duration': 10.0, 'video': True, 'audio': []}, 0, '')
+        try:
+            lengths = [float(line[8:-1]) for line in stream.playlist().splitlines() if line.startswith('#EXTINF:')]
+        finally:
+            stream.close()
+        self.assertEqual(lengths, [4, 4, 2])
+
+    def test_server_only_serves_opened_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'a b.mp3')
+            with open(path, 'wb') as f:
+                f.write(bytes(range(100)))
+            p = player.Player()
+            url = p._url('file', path, 'media.mp3')
+
+            def get(address, part=None):
+                request = urllib.request.Request(address, headers={'Range': part} if part else {})
+                with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=5) as r:
+                    return r.status, r.read(), r.headers.get('Content-Range')
+            self.assertEqual(get(url)[:2], (200, bytes(range(100))))
+            self.assertEqual(get(url, 'bytes=10-19'), (206, bytes(range(10, 20)), 'bytes 10-19/100'))
+            self.assertEqual(get(url, 'bytes=-5')[1], bytes(range(95, 100)))
+            for bad in (url.replace(p.token, 'guess'), url.replace('/file/1/', '/file/2/')):
+                with self.assertRaises(urllib.error.HTTPError) as caught:
+                    get(bad)
+                self.assertEqual(caught.exception.code, 404)
+                caught.exception.close()
+            p.server.shutdown()
+            p.server.server_close()
 
 
 if __name__ == '__main__':

@@ -16,5 +16,6 @@ Its complete source is the matching version tag at https://github.com/Yomag84/Wa
 | Python.NET | MIT | https://github.com/pythonnet/pythonnet |
 | Python | PSF-2.0 | https://www.python.org |
 | Requests, urllib3, websockets, certifi, Brotli, PyCryptodome | Apache-2.0, MIT, BSD-3-Clause, MPL-2.0, MIT, BSD/public domain | https://pypi.org |
+| hls.js | Apache-2.0 | https://github.com/video-dev/hls.js |
 | React | MIT | https://github.com/facebook/react |
 | PyInstaller bootloader | GPL-2.0-or-later with an exception for packaged apps | https://github.com/pyinstaller/pyinstaller |

@@ -1,4 +1,5 @@
 """Desktop entry point: hosts the React UI in a native window and exposes the engine to it."""
+import json
 import os
 import subprocess
 import sys
@@ -7,6 +8,7 @@ import webview
 from webview.dom import DOMEventHandler
 
 import ffmpeg
+import player
 import render
 from compose import ComposeEngine
 from download import DownloadEngine
@@ -30,6 +32,7 @@ class Api:
 
     def __init__(self):
         self._engines = {'audio': ExtractEngine(), 'video': ComposeEngine(), 'download': DownloadEngine()}
+        self._player = player.Player()
 
     def _win(self):
         return webview.windows[0]
@@ -110,6 +113,46 @@ class Api:
         elif os.path.isdir(path):
             os.startfile(path)
 
+    # ---- player
+
+    def player_pick(self, folders=False, recursive=True):
+        if folders:
+            paths = self._win().create_file_dialog(webview.FileDialog.FOLDER, allow_multiple=True)
+        else:
+            paths = self._open('Media', player.EXTENSIONS, True)
+        return self._player.expand(paths, recursive)
+
+    def player_expand(self, paths, recursive=True):
+        return self._player.expand(paths, recursive)
+
+    def player_load(self, path, track=0, convert=False):
+        return self._player.load(path, track, convert)
+
+    def player_stop(self):
+        self._player.stop()
+
+    def player_duration(self, path):
+        return ffmpeg.probe(path)[1]
+
+    def player_subtitles(self, path, choice):
+        try:
+            return {'cues': player.subtitles(path, choice)}
+        except (OSError, ValueError, render.OptionError, subprocess.SubprocessError) as e:
+            return {'error': str(e)}
+
+    def player_pick_subtitles(self):
+        chosen = self._open('Subtitle', render.SUBTITLE_EXTENSIONS, False)
+        return {'id': f'file:{chosen[0]}', 'label': os.path.basename(chosen[0])} if chosen else None
+
+    def player_snapshot(self, path, at):
+        try:
+            return {'path': self._player.snapshot(path, at, self.info()['downloads'])}
+        except (OSError, ValueError, subprocess.SubprocessError) as e:
+            return {'error': str(e)}
+
+    def fullscreen(self):
+        self._win().toggle_fullscreen()
+
 
 def bind_drop(window, api):
     def on_drop(event):
@@ -118,6 +161,9 @@ def bind_drop(window, api):
         if paths:
             recursive = window.evaluate_js('window.__recursive !== false')
             target = window.evaluate_js('window.__target') or 'audio'
+            if target == 'player':
+                window.evaluate_js(f'window.__playerDropped({json.dumps(api.player_expand(paths, recursive))})')
+                return
             added = api.add_paths(target, paths, recursive)
             window.evaluate_js(f'window.__onDropped && window.__onDropped({added})')
 

@@ -1,4 +1,4 @@
-"""Generates icon.ico (all Windows sizes) and icon.png to match logo.svg: sound bars forming a play button."""
+"""Generates icon.ico (all Windows sizes), icon.icns (macOS) and icon.png to match logo.svg: sound bars forming a play button."""
 import os
 
 from PIL import Image, ImageChops, ImageDraw
@@ -45,7 +45,11 @@ def main():
     frames = [img.resize((n, n), Image.LANCZOS) for n in sizes]
     frames[-1].save(os.path.join(HERE, 'icon.ico'), sizes=[(n, n) for n in sizes],
                     append_images=frames[:-1])
-    print('wrote icon.ico and icon.png')
+    # macOS icons leave a wider margin around the tile
+    mac, n = Image.new('RGBA', (S, S), (0, 0, 0, 0)), int(S * 0.875)
+    mac.paste(img.resize((n, n), Image.LANCZOS), ((S - n) // 2,) * 2)
+    mac.save(os.path.join(HERE, 'icon.icns'))
+    print('wrote icon.ico, icon.icns and icon.png')
 
 
 if __name__ == '__main__':

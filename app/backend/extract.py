@@ -2,7 +2,7 @@
 import os
 import time
 
-from engine import TEMP_TAG, Engine
+from engine import TEMP_TAG, Engine, path_key
 from ffmpeg import FFMPEG, VIDEO_EXTENSIONS, probe, silent_remove
 
 # format id -> (extension, encoder, codec names that can be stream-copied, lossless)
@@ -92,7 +92,7 @@ class ExtractEngine(Engine):
                 # stream copy can fail for odd containers; retry with a real encode
                 opts_retry = dict(opts, smartCopy=False)
                 with claim_lock:
-                    claimed.discard(os.path.normcase(dest))
+                    claimed.discard(path_key(dest))
                 self._set(job, status='queued')
                 return self.process(job, opts_retry, claimed, claim_lock)
             msg = errors[-1] if errors else f'ffmpeg exited with code {code}'

@@ -19,22 +19,27 @@ AUDIO_EXTENSIONS = {
 }
 
 NO_WINDOW = subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0
+EXE = '.exe' if sys.platform == 'win32' else ''
+
+if sys.platform == 'darwin':
+    # apps opened from Finder don't get the shell's PATH, so Homebrew's Node.js, Deno and FFmpeg would be missed
+    os.environ['PATH'] = os.pathsep.join([os.environ.get('PATH', ''), '/opt/homebrew/bin', '/usr/local/bin'])
 
 
 def _bin_dir():
-    """Directory containing ffmpeg/ffprobe: bundled in the exe, next to the app, or on PATH."""
+    """Directory containing ffmpeg/ffprobe: bundled in the app, next to the app, or on PATH."""
     if hasattr(sys, '_MEIPASS'):
         return os.path.join(sys._MEIPASS, 'ffmpeg')
     local = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ffmpeg')
-    if os.path.isfile(os.path.join(local, 'ffmpeg.exe')):
+    if os.path.isfile(os.path.join(local, 'ffmpeg' + EXE)):
         return os.path.abspath(local)
     found = shutil.which('ffmpeg')
     return os.path.dirname(found) if found else ''
 
 
 BIN_DIR = _bin_dir()
-FFMPEG = os.path.join(BIN_DIR, 'ffmpeg.exe') if BIN_DIR else 'ffmpeg'
-FFPROBE = os.path.join(BIN_DIR, 'ffprobe.exe') if BIN_DIR else 'ffprobe'
+FFMPEG = os.path.join(BIN_DIR, 'ffmpeg' + EXE) if BIN_DIR else 'ffmpeg'
+FFPROBE = os.path.join(BIN_DIR, 'ffprobe' + EXE) if BIN_DIR else 'ffprobe'
 
 
 def probe(path):
@@ -106,7 +111,9 @@ def hardware_encoders():
 
     def works(pair):
         cmd = [FFMPEG, '-v', 'error', '-nostdin', '-f', 'lavfi', '-i', 'color=s=1280x720:d=0.2',
-               '-pix_fmt', 'yuv420p', '-c:v', f'{pair[1]}_{HARDWARE[pair[0]]}', '-f', 'null', '-']
+               '-pix_fmt', 'yuv420p', '-c:v', f'{pair[1]}_{HARDWARE[pair[0]]}',
+               # constant quality needs Apple silicon; Intel Macs fail here and use the processor
+               *(['-q:v', '60'] if pair[0] == 'apple' else []), '-f', 'null', '-']
         try:
             return subprocess.run(cmd, capture_output=True, timeout=20, creationflags=NO_WINDOW).returncode == 0
         except (subprocess.SubprocessError, OSError):

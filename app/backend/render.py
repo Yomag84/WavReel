@@ -5,6 +5,7 @@ are referenced by plain file names and never need filter-graph escaping.
 """
 import os
 import re
+import sys
 import unicodedata
 
 from encoders import CONTAINERS, number
@@ -28,6 +29,11 @@ FONT_FILES = {
     'Impact': ('impact.ttf', 'impact.ttf'),
 }
 FONT_DIR = os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts')
+if sys.platform == 'darwin':
+    FONT_FILES = {name: (f'{name}.ttf', f'{name} Bold.ttf') for name in
+                  ('Arial', 'Verdana', 'Georgia', 'Times New Roman', 'Trebuchet MS', 'Courier New')}
+    FONT_FILES['Impact'] = ('Impact.ttf', 'Impact.ttf')
+    FONT_DIR = '/System/Library/Fonts/Supplemental'
 
 DEFAULTS = {
     'container': 'mp4', 'codec': 'h264', 'encoder': 'auto', 'quality': 'balanced', 'videoBitrate': 8,
@@ -38,7 +44,7 @@ DEFAULTS = {
     'viz': 'bars', 'vizColor1': '#ffffff', 'vizColor2': '#8fa6ff', 'vizPosition': 'bottom',
     'vizHeight': 25, 'vizOpacity': 90, 'vizBars': 64, 'vizGain': 1, 'vizPalette': 'magma',
     'text': True, 'title': '{title}', 'subtitle': '{artist}', 'textPosition': 'bottom', 'textAlign': 'center',
-    'font': 'Segoe UI', 'textSize': 'medium', 'textColor': '#ffffff', 'textStyle': 'shadow',
+    'font': next(iter(FONT_FILES)), 'textSize': 'medium', 'textColor': '#ffffff', 'textStyle': 'shadow',
     'progressBar': False, 'progressColor': '#6d8cff', 'timer': False,
     'logo': '', 'logoCorner': 'top-right', 'logoSize': 12, 'logoOpacity': 90,
     'subtitles': 'off',

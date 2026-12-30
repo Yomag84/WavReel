@@ -4,7 +4,7 @@ import { Check, Color, More, Num, PathBox, Section, Seg, Select, Slider, Text } 
 import { IfExists, SaveTo } from './OutputSettings.jsx'
 import { CODEC_LABELS, CONTAINERS, PRESETS } from './settings.js'
 
-const GPU_LABELS = { nvidia: 'NVIDIA', intel: 'Intel', amd: 'AMD' }
+const GPU_LABELS = { nvidia: 'NVIDIA', intel: 'Intel', amd: 'AMD', apple: 'Apple' }
 const POSITIONS = [['top', 'Top'], ['center', 'Middle'], ['bottom', 'Bottom']]
 
 /** One frame with the current options, redrawn shortly after each change. */
@@ -123,7 +123,7 @@ export default function VideoSettings({ settings, set, info, gpu, jobId, running
         <Seg label="Title position" value={v.textPosition} onChange={on('textPosition')} options={POSITIONS} />
         <More title="Text style">
           <Seg label="Text alignment" value={v.textAlign} onChange={on('textAlign')} options={[['left', 'Left'], ['center', 'Centre'], ['right', 'Right']]} />
-          <Select label="Font" value={v.font} onChange={on('font')} options={(info.fonts || [v.font]).map((f) => [f, f])} />
+          <Select label="Font" value={!info.fonts?.length || info.fonts.includes(v.font) ? v.font : info.fonts[0]} onChange={on('font')} options={(info.fonts || [v.font]).map((f) => [f, f])} />
           <Seg label="Text size" value={v.textSize} onChange={on('textSize')} options={[['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']]} />
           <div className="pair">
             <Color label="Colour" value={v.textColor} onChange={on('textColor')} />

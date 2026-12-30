@@ -1,6 +1,7 @@
 """Job queue and parallel runner shared by every kind of job. Subclasses implement process()."""
 import os
 import subprocess
+import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -10,18 +11,28 @@ from ffmpeg import NO_WINDOW, kill_tree, silent_remove
 TEMP_TAG = '.converting'
 
 
+def path_key(path):
+    """Same key for names that are the same file: Windows and (normally) macOS disks ignore case."""
+    return path.lower() if sys.platform == 'darwin' else os.path.normcase(path)
+
+
+def _is_media(name, extensions):
+    # macOS leaves "._name" companions, which aren't media, on USB sticks and network drives
+    return os.path.splitext(name)[1].lower() in extensions and not name.startswith('._')
+
+
 def scan_folder(folder, recursive=True, extensions=()):
     if not recursive:
         try:
             return sorted(e.path for e in os.scandir(folder)
-                          if e.is_file() and os.path.splitext(e.name)[1].lower() in extensions)
+                          if e.is_file() and _is_media(e.name, extensions))
         except OSError:
             return []
     found = []
     for root, dirs, files in os.walk(folder):
         dirs.sort()
         for name in sorted(files):
-            if os.path.splitext(name)[1].lower() in extensions and TEMP_TAG not in name:
+            if _is_media(name, extensions) and TEMP_TAG not in name:
                 found.append(os.path.join(root, name))
     return found
 
@@ -219,10 +230,10 @@ class Engine:
     def _claim(self, job, dest, opts, claimed, claim_lock):
         """Reserve an output path following the "if exists" policy; None means the job was skipped."""
         policy = opts.get('ifExists', 'skip')
-        if policy == 'overwrite' and os.path.normcase(dest) == os.path.normcase(job.src):
+        if policy == 'overwrite' and path_key(dest) == path_key(job.src):
             policy = 'rename'        # never replace the source file with its own conversion
         with claim_lock:
-            if os.path.exists(dest) or os.path.normcase(dest) in claimed:
+            if os.path.exists(dest) or path_key(dest) in claimed:
                 if policy == 'skip':
                     self._set(job, status='skipped', progress=1.0, dest=dest,
                               message='Output already exists')
@@ -230,10 +241,10 @@ class Engine:
                 if policy == 'rename':
                     base, e = os.path.splitext(dest)
                     n = 1
-                    while os.path.exists(f'{base} ({n}){e}') or os.path.normcase(f'{base} ({n}){e}') in claimed:
+                    while os.path.exists(f'{base} ({n}){e}') or path_key(f'{base} ({n}){e}') in claimed:
                         n += 1
                     dest = f'{base} ({n}){e}'
-            claimed.add(os.path.normcase(dest))
+            claimed.add(path_key(dest))
         return dest
 
     def _run_ffmpeg(self, job, cmd, duration, t0, cwd=None):

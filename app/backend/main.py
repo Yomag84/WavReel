@@ -8,6 +8,7 @@ from webview.dom import DOMEventHandler
 
 import ffmpeg
 import render
+import selfcheck
 from compose import ComposeEngine
 from download import DownloadEngine
 from extract import ExtractEngine
@@ -102,10 +103,13 @@ class Api:
         return self._engines['video'].preview(opts or {}, job_id)
 
     def reveal(self, path):
-        """Open Explorer at a folder, or with a file selected."""
+        """Open Explorer or Finder at a folder, or with a file selected."""
         if not path:
             return
-        if os.path.isfile(path):
+        if sys.platform == 'darwin':
+            if os.path.exists(path):
+                subprocess.Popen(['open', path] if os.path.isdir(path) else ['open', '-R', path])
+        elif os.path.isfile(path):
             subprocess.Popen(['explorer', '/select,', os.path.normpath(path)])
         elif os.path.isdir(path):
             os.startfile(path)
@@ -126,6 +130,7 @@ def bind_drop(window, api):
 
 
 def main():
+    checking = '--self-check' in sys.argv
     api = Api()
     window = webview.create_window(
         APP_TITLE, ui_index(), js_api=api, width=1180, height=760,
@@ -133,8 +138,10 @@ def main():
     # When frozen, the window takes the icon embedded in the exe; in dev, point at the .ico
     icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'icon.ico')
     # http_server: module scripts from the Vite build don't load over file://
-    webview.start(bind_drop, (window, api), http_server=True, debug='--debug' in sys.argv,
+    webview.start(selfcheck.run if checking else bind_drop, (window, api), http_server=True, debug='--debug' in sys.argv,
                   icon=None if hasattr(sys, '_MEIPASS') else os.path.abspath(icon))
+    if checking:
+        sys.exit(selfcheck.failed)
 
 
 if __name__ == '__main__':

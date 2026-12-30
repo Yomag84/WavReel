@@ -1,0 +1,76 @@
+name: macOS build
+
+# Every run keeps both disk images as downloads on its page. Pushing a tag such as v1.0.0 also puts them on a release.
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+    paths: ['app/**', '.github/workflows/mac.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Apple silicon, runner: macos-15, label: apple-silicon }
+          - { name: Intel, runner: macos-15-intel, label: intel }
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build
+        run: |
+          case "$GITHUB_REF" in refs/tags/v*) export WAVREEL_VERSION="${GITHUB_REF_NAME#v}" ;; esac
+          ./build.sh
+      - name: Unit tests
+        run: .venv/bin/python -m unittest discover tests
+      - name: Check the app inside the disk image
+        timeout-minutes: 10
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/wavreel "dist/WavReel-mac-${{ matrix.label }}.dmg"
+          ditto /tmp/wavreel/WavReel.app /tmp/installed/WavReel.app
+          hdiutil detach /tmp/wavreel
+          rm -rf dist/WavReel dist/WavReel.app ffmpeg      # so nothing from the build folder can help
+          file /tmp/installed/WavReel.app/Contents/MacOS/WavReel
+          echo "Newest macOS any bundled file asks for:"
+          find /tmp/installed/WavReel.app -type f \( -perm +111 -o -name '*.dylib' -o -name '*.so' \) -print0 |
+            xargs -0 -n1 otool -l 2>/dev/null | awk '/minos|^ *version [0-9.]+$/ {print $2}' | sort -V | uniq -c | tail -4
+          /tmp/installed/WavReel.app/Contents/MacOS/WavReel --self-check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WavReel-mac-${{ matrix.label }}
+          path: app/dist/WavReel-mac-${{ matrix.label }}.dmg
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Add both disk images to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" ./*.dmg --clobber

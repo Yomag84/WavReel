@@ -356,7 +356,7 @@ function Row({ job, selected, onToggle, onReveal }) {
       <input type="checkbox" checked={selected} onChange={() => onToggle(job.id)} onClick={(e) => e.stopPropagation()} />
       <div className="file">
         <div className="name" title={job.src}>{job.name}</div>
-        <div className={/^https?:/.test(job.src) ? 'folder link-detail' : 'folder'} title={job.folder}>{job.folder}</div>
+        <div className={/^https?:/.test(job.src) ? 'folder link-detail' : 'folder'} title={job.folder}>{'\u200e' + job.folder}</div>
       </div>
       <span className="r muted">{fmtSize(job.size)}</span>
       <span className={`badge ${job.status}`} title={job.message}>

@@ -3,12 +3,13 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'backend'))
 import download
 import encoders
 import render
-from engine import Engine
+from engine import Engine, scan_folder
 
 
 class RenderOptions(unittest.TestCase):
@@ -49,6 +50,12 @@ class Encoders(unittest.TestCase):
         self.assertEqual(encoders.pick_hardware(o, {'intel': ['h264']}), 'intel')
         self.assertIsNone(encoders.pick_hardware(o, {}))
 
+    def test_apple_quality(self):
+        args = encoders.video_args(render.options({'codec': 'hevc'}), 30, 'apple')
+        self.assertEqual(args[1], 'hevc_videotoolbox')
+        self.assertIn('-q:v', args)
+        self.assertIn('hvc1', args)
+
 
 class Downloads(unittest.TestCase):
     def test_links_are_found_once(self):
@@ -61,6 +68,23 @@ class Downloads(unittest.TestCase):
 
 
 class Queue(unittest.TestCase):
+    def test_mac_names_differing_only_in_case_do_not_collide(self):
+        e, claimed = Engine(), set()
+        with tempfile.TemporaryDirectory() as d, mock.patch('sys.platform', 'darwin'):
+            for name in ('a.mov', 'A.mkv'):
+                open(os.path.join(d, name), 'w').close()
+                e.add_paths([os.path.join(d, name)])
+            dests = [e._claim(j, os.path.join(d, os.path.basename(j.src)[0] + '.mp3'), {'ifExists': 'rename'},
+                              claimed, e.lock) for j in e.jobs.values()]
+        self.assertEqual([os.path.basename(p) for p in dests], ['a.mp3', 'A (1).mp3'])
+
+    def test_mac_companion_files_are_ignored(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name in ('a.mp4', '._a.mp4'):
+                open(os.path.join(d, name), 'w').close()
+            for recursive in (True, False):
+                self.assertEqual(scan_folder(d, recursive, {'.mp4'}), [os.path.join(d, 'a.mp4')])
+
     def test_source_is_never_overwritten(self):
         with tempfile.TemporaryDirectory() as d:
             src = os.path.join(d, 'a.mp4')

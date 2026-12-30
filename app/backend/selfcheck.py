@@ -1,0 +1,99 @@
+"""`WavReel --self-check`: proves a finished build works, using the real window and the bundled FFmpeg.
+
+Run by the macOS workflow. Prints one line per check; the process exits with 1 if any failed.
+"""
+import os
+import platform
+import subprocess
+import tempfile
+import time
+
+import ffmpeg
+from encoders import AUDIO_ENCODERS, SOFTWARE
+from extract import FORMATS
+
+FILTERS = ('drawtext', 'subtitles', 'showcqt', 'showspectrum', 'showwaves', 'avectorscope', 'gradients', 'loudnorm')
+failed = 1          # until run() gets to the end
+
+
+def _wait(ready, seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        value = ready()
+        if value:
+            return value
+        time.sleep(0.25)
+    return None
+
+
+def _listed(kind):
+    out = subprocess.run([ffmpeg.FFMPEG, '-v', 'error', f'-{kind}'], capture_output=True, text=True).stdout
+    return {line.split()[1] for line in out.splitlines() if len(line.split()) > 1}
+
+
+def _interface(window, api):
+    # the list of file types on the first page comes from Python, so it also proves the bridge works
+    text = _wait(lambda: window.evaluate_js("(document.querySelector('.empty small') || {}).textContent || ''"), 60)
+    assert text and '.mp4' in text, f'the interface did not load ({text!r})'
+    assert not window.evaluate_js("!!document.querySelector('.warn')"), 'the interface reports FFmpeg missing'
+
+
+def _ffmpeg_features(window, api):
+    needed = {*AUDIO_ENCODERS.values(), *SOFTWARE.values(), *(f[1] for f in FORMATS.values())}
+    missing = (needed - _listed('encoders')) | (set(FILTERS) - _listed('filters'))
+    assert not missing, f'FFmpeg lacks {sorted(missing)}'
+
+
+def _fonts(window, api):
+    assert len(api.info()['fonts']) > 3, f'fonts found: {api.info()["fonts"]}'
+
+
+def _convert(api, target, path, opts):
+    api.clear(target, False)
+    assert api.add_paths(target, [path]) == 1, 'file was not added'
+    assert api.start(target, {'workers': 1, 'ifExists': 'overwrite', **opts}), 'did not start'
+    engine = api._engines[target]
+    assert _wait(lambda: not engine.running, 180), 'timed out'
+    job = next(iter(engine.jobs.values()))
+    assert job.status == 'done', f'{job.status}: {job.message}'
+    codec, duration = ffmpeg.probe(job.dest)
+    assert codec and 2.5 < duration < 3.5, f'bad output: {codec}, {duration}s'
+    return job
+
+
+def _conversions(window, api):
+    with tempfile.TemporaryDirectory() as folder:
+        song = os.path.join(folder, 'Song é.wav')
+        subprocess.run([ffmpeg.FFMPEG, '-v', 'error', '-f', 'lavfi', '-i', 'sine=440:duration=3', song], check=True)
+        with open(os.path.join(folder, 'Song é.srt'), 'w', encoding='utf-8') as f:
+            f.write('1\n00:00:00,000 --> 00:00:03,000\nHello\n')
+        video = {'resolution': 360, 'subtitles': 'burn', 'timer': True, 'progressBar': True}
+        for change in ({'encoder': 'cpu'}, {'encoder': 'auto'}, {'encoder': 'auto', 'codec': 'hevc'},
+                       {'container': 'webm'}):
+            job = _convert(api, 'video', song, {'video': {**video, **change}})
+            print(f'     {change}: {job.message}', flush=True)
+        shot = api.preview(video)
+        assert shot.get('image'), f'preview: {shot}'
+        for fmt in FORMATS:
+            _convert(api, 'audio', job.dest, {'format': fmt})
+
+
+def _downloader(window, api):
+    import yt_dlp           # a secure connection also proves the bundled certificates are found
+    with yt_dlp.YoutubeDL({'quiet': True}) as ydl:
+        assert ydl.urlopen('https://github.com').status == 200
+
+
+def run(window, api):
+    global failed
+    bad = 0
+    print(f'{platform.platform()} {platform.machine()}, GPU encoders: {api.gpu()}', flush=True)
+    for check in (_interface, _ffmpeg_features, _fonts, _conversions, _downloader):
+        try:
+            check(window, api)
+            print(f'ok   {check.__name__[1:]}', flush=True)
+        except Exception as e:
+            bad = 1
+            print(f'FAIL {check.__name__[1:]}: {type(e).__name__}: {e}', flush=True)
+    failed = bad
+    window.destroy()

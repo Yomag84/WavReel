@@ -44,7 +44,7 @@ exe = EXE(
 
 coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name='WavReel')
 
-version = os.environ.get('WAVREEL_VERSION') or '1.0.0'
+version = os.environ.get('WAVREEL_VERSION') or '1.1.0'
 why = 'WavReel reads the media you add and saves the converted files.'
 app = BUNDLE(
     coll,

@@ -47,7 +47,7 @@ cd app
 
 The disk images are saved in `app/dist/`. Apple silicon Macs build the Intel version through Rosetta.
 
-GitHub builds and tests both kinds after every push to `mac` that changes the app: open the latest run of **macOS build** under Actions and download them from its Artifacts. Pushing a tag such as `v1.0.0-mac` also publishes them as a release.
+GitHub builds and tests both kinds after every push to `mac` that changes the app: open the latest run of **macOS build** under Actions and download them from its Artifacts. Pushing a tag such as `v1.1.0-mac` also publishes them as a release.
 
 ## Keeping downloads working
 

@@ -177,8 +177,11 @@ def main():
     # When frozen, the window takes the app's icon; in dev, point at the image
     icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'icon.png')
     # http_server: module scripts from the Vite build don't load over file://
-    webview.start(selfcheck.run if checking else bind_drop, (window, api), http_server=True, debug='--debug' in sys.argv,
-                  icon=None if hasattr(sys, '_MEIPASS') else os.path.abspath(icon))
+    try:
+        webview.start(selfcheck.run if checking else bind_drop, (window, api), http_server=True, debug='--debug' in sys.argv,
+                      icon=None if hasattr(sys, '_MEIPASS') else os.path.abspath(icon))
+    finally:
+        api._player.stop()      # removes the converted pieces of what was playing
     if checking:
         sys.exit(selfcheck.failed)
 

@@ -1,6 +1,6 @@
 name: macOS build
 
-# Every run keeps both disk images as downloads on its page. Pushing a tag such as v1.0.0-mac also puts them on a release.
+# Every run keeps both disk images as downloads on its page. Pushing a tag such as v1.1.0-mac also puts them on a release.
 on:
   push:
     branches: [mac]

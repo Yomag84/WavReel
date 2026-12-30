@@ -3,7 +3,6 @@ import sys
 import tempfile
 import time
 import unittest
-from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'backend'))
 import download
@@ -30,7 +29,7 @@ class RenderOptions(unittest.TestCase):
             self.assertEqual(render.frame_size(render.options({'aspect': aspect})), size)
 
     def test_empty_tags_leave_no_separator(self):
-        self.assertEqual(render.fill_template('{artist} - {title}', {}, 'C:/x/Song.mp3'), 'Song')
+        self.assertEqual(render.fill_template('{artist} - {title}', {}, '/x/Song.mp3'), 'Song')
 
     def test_lyrics(self):
         self.assertIn('00:00:01,500 --> 00:00:04,000\nHi', render._lrc_to_srt('[00:01.50]Hi\n[00:04.00]'))
@@ -47,7 +46,7 @@ class Encoders(unittest.TestCase):
 
     def test_hardware_choice(self):
         o = render.options({})
-        self.assertEqual(encoders.pick_hardware(o, {'intel': ['h264']}), 'intel')
+        self.assertEqual(encoders.pick_hardware(o, {'apple': ['h264']}), 'apple')
         self.assertIsNone(encoders.pick_hardware(o, {}))
 
     def test_apple_quality(self):
@@ -59,7 +58,7 @@ class Encoders(unittest.TestCase):
 
 class Downloads(unittest.TestCase):
     def test_links_are_found_once(self):
-        text = 'see https://a.com/1, https://a.com/1 and http://b.com/x?y=1\nfile:///c:/secret'
+        text = 'see https://a.com/1, https://a.com/1 and http://b.com/x?y=1\nfile:///secret'
         self.assertEqual(download.parse_links(text), ['https://a.com/1', 'http://b.com/x?y=1'])
 
     def test_quality(self):
@@ -68,9 +67,9 @@ class Downloads(unittest.TestCase):
 
 
 class Queue(unittest.TestCase):
-    def test_mac_names_differing_only_in_case_do_not_collide(self):
+    def test_names_differing_only_in_case_do_not_collide(self):
         e, claimed = Engine(), set()
-        with tempfile.TemporaryDirectory() as d, mock.patch('sys.platform', 'darwin'):
+        with tempfile.TemporaryDirectory() as d:
             for name in ('a.mov', 'A.mkv'):
                 open(os.path.join(d, name), 'w').close()
                 e.add_paths([os.path.join(d, name)])

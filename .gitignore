@@ -10,8 +10,6 @@ __pycache__/
 
 # ffmpeg is too large for GitHub; see README for where to put it
 app/ffmpeg/
-*.exe
-*.dll
 
 .claude/
 .idea/

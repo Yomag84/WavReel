@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-[ "$(uname -s)" = Darwin ] || { echo 'build.sh runs on macOS; use build.ps1 on Windows.' >&2; exit 1; }
+[ "$(uname -s)" = Darwin ] || { echo 'build.sh runs on macOS.' >&2; exit 1; }
 # sysctl, because uname reports x86_64 in a Terminal that itself runs through Rosetta
 if [ "$(sysctl -n hw.optional.arm64 2>/dev/null || true)" = 1 ]; then native=apple-silicon; else native=intel; fi
 
@@ -73,13 +73,8 @@ build() {
     $venv/bin/python -m pip install --quiet --disable-pip-version-check --upgrade -r requirements.txt
 
     if [ -z "$ui_built" ]; then
-        echo '== Generating icon =='
-        $venv/bin/python assets/make_icon.py
-        cp assets/icon.png ui/public/favicon.png
-        cp assets/logo.svg ui/public/logo.svg
-
         echo '== Building UI =='
-        (cd ui && { [ -d node_modules ] || npm install; } && npm run build)
+        (cd ui && { [ -d node_modules ] || npm ci; } && npm run build)
         ui_built=1
     fi
 

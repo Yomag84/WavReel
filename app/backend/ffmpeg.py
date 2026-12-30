@@ -18,12 +18,8 @@ AUDIO_EXTENSIONS = {
     '.aif', '.alac', '.ac3', '.eac3', '.amr', '.ape', '.mka', '.m4b', '.mp2', '.caf', '.wv', '.dts',
 }
 
-NO_WINDOW = subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0
-EXE = '.exe' if sys.platform == 'win32' else ''
-
-if sys.platform == 'darwin':
-    # apps opened from Finder don't get the shell's PATH, so Homebrew's Node.js, Deno and FFmpeg would be missed
-    os.environ['PATH'] = os.pathsep.join([os.environ.get('PATH', ''), '/opt/homebrew/bin', '/usr/local/bin'])
+# apps opened from Finder don't get the shell's PATH, so Homebrew's Node.js, Deno and FFmpeg would be missed
+os.environ['PATH'] = os.pathsep.join([os.environ.get('PATH', ''), '/opt/homebrew/bin', '/usr/local/bin'])
 
 
 def _bin_dir():
@@ -31,15 +27,15 @@ def _bin_dir():
     if hasattr(sys, '_MEIPASS'):
         return os.path.join(sys._MEIPASS, 'ffmpeg')
     local = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'ffmpeg')
-    if os.path.isfile(os.path.join(local, 'ffmpeg' + EXE)):
+    if os.path.isfile(os.path.join(local, 'ffmpeg')):
         return os.path.abspath(local)
     found = shutil.which('ffmpeg')
     return os.path.dirname(found) if found else ''
 
 
 BIN_DIR = _bin_dir()
-FFMPEG = os.path.join(BIN_DIR, 'ffmpeg' + EXE) if BIN_DIR else 'ffmpeg'
-FFPROBE = os.path.join(BIN_DIR, 'ffprobe' + EXE) if BIN_DIR else 'ffprobe'
+FFMPEG = os.path.join(BIN_DIR, 'ffmpeg') if BIN_DIR else 'ffmpeg'
+FFPROBE = os.path.join(BIN_DIR, 'ffprobe') if BIN_DIR else 'ffprobe'
 
 
 def probe(path):
@@ -47,8 +43,7 @@ def probe(path):
     cmd = [FFPROBE, '-v', 'error', '-select_streams', 'a:0',
            '-show_entries', 'stream=codec_name:format=duration', '-of', 'json', path]
     try:
-        out = subprocess.run(cmd, capture_output=True, text=True, timeout=60,
-                             creationflags=NO_WINDOW).stdout
+        out = subprocess.run(cmd, capture_output=True, text=True, timeout=60).stdout
         data = json.loads(out or '{}')
     except (subprocess.SubprocessError, ValueError, OSError):
         return None, 0
@@ -65,8 +60,7 @@ def probe_audio(path):
     """Details needed to make a video from a track: codec, duration, tags, embedded artwork."""
     cmd = [FFPROBE, '-v', 'error', '-show_streams', '-show_format', '-of', 'json', path]
     try:
-        out = subprocess.run(cmd, capture_output=True, encoding='utf-8', errors='replace', timeout=60,
-                             creationflags=NO_WINDOW).stdout
+        out = subprocess.run(cmd, capture_output=True, encoding='utf-8', errors='replace', timeout=60).stdout
         data = json.loads(out or '{}')
     except (subprocess.SubprocessError, ValueError, OSError):
         data = {}
@@ -93,8 +87,7 @@ def _measure(path):
     cmd = [FFMPEG, '-v', 'error', '-nostdin', '-i', path, '-map', '0:a:0', '-c', 'copy',
            '-f', 'null', '-progress', 'pipe:1', '-nostats', '-']
     try:
-        out = subprocess.run(cmd, capture_output=True, encoding='utf-8', errors='replace', timeout=600,
-                             creationflags=NO_WINDOW).stdout
+        out = subprocess.run(cmd, capture_output=True, encoding='utf-8', errors='replace', timeout=600).stdout
     except (subprocess.SubprocessError, OSError):
         return 0
     times = [ln[12:] for ln in out.splitlines() if ln.startswith('out_time_us=')]
@@ -106,16 +99,16 @@ _hardware_lock = threading.Lock()
 
 
 def hardware_encoders():
-    """GPU encoders that really work here, found by encoding a few frames: {'nvidia': ['h264'], ...}"""
+    """GPU encoders that really work here, found by encoding a few frames: {'apple': ['h264', 'hevc']}"""
     global _hardware
 
     def works(pair):
         cmd = [FFMPEG, '-v', 'error', '-nostdin', '-f', 'lavfi', '-i', 'color=s=1280x720:d=0.2',
                '-pix_fmt', 'yuv420p', '-c:v', f'{pair[1]}_{HARDWARE[pair[0]]}',
                # constant quality needs Apple silicon; Intel Macs fail here and use the processor
-               *(['-q:v', '60'] if pair[0] == 'apple' else []), '-f', 'null', '-']
+               '-q:v', '60', '-f', 'null', '-']
         try:
-            return subprocess.run(cmd, capture_output=True, timeout=20, creationflags=NO_WINDOW).returncode == 0
+            return subprocess.run(cmd, capture_output=True, timeout=20).returncode == 0
         except (subprocess.SubprocessError, OSError):
             return False
 
@@ -131,11 +124,7 @@ def hardware_encoders():
         return _hardware
 
 
-def kill_tree(proc):
-    """Kill ffmpeg and any children (e.g. when ffmpeg on PATH is a launcher shim)."""
-    if sys.platform == 'win32':
-        subprocess.run(['taskkill', '/F', '/T', '/PID', str(proc.pid)],
-                       capture_output=True, creationflags=NO_WINDOW)
+def kill(proc):
     try:
         proc.kill()
     except OSError:

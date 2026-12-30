@@ -20,7 +20,7 @@ export const DEFAULTS = {
     viz: 'bars', vizColor1: '#ffffff', vizColor2: '#8fa6ff', vizPosition: 'bottom', vizHeight: 25,
     vizOpacity: 90, vizBars: 64, vizGain: 1, vizPalette: 'magma',
     text: true, title: '{title}', subtitle: '{artist}', textPosition: 'bottom', textAlign: 'center',
-    font: 'Segoe UI', textSize: 'medium', textColor: '#ffffff', textStyle: 'shadow',
+    font: 'Arial', textSize: 'medium', textColor: '#ffffff', textStyle: 'shadow',
     progressBar: false, progressColor: '#6d8cff', timer: false,
     logo: '', logoCorner: 'top-right', logoSize: 12, logoOpacity: 90, subtitles: 'off',
     audioCodec: 'auto', audioBitrate: 256, loudness: 'off', volume: 0,

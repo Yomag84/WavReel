@@ -19,7 +19,7 @@ html, body, #root { height: 100%; margin: 0; }
 body {
   background: var(--bg);
   color: var(--text);
-  font: 14px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  font: 14px/1.45 system-ui, sans-serif;
   user-select: none;
   overflow: hidden;
 }

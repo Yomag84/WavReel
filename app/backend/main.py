@@ -103,16 +103,9 @@ class Api:
         return self._engines['video'].preview(opts or {}, job_id)
 
     def reveal(self, path):
-        """Open Explorer or Finder at a folder, or with a file selected."""
-        if not path:
-            return
-        if sys.platform == 'darwin':
-            if os.path.exists(path):
-                subprocess.Popen(['open', path] if os.path.isdir(path) else ['open', '-R', path])
-        elif os.path.isfile(path):
-            subprocess.Popen(['explorer', '/select,', os.path.normpath(path)])
-        elif os.path.isdir(path):
-            os.startfile(path)
+        """Open Finder at a folder, or with a file selected."""
+        if path and os.path.exists(path):
+            subprocess.Popen(['open', path] if os.path.isdir(path) else ['open', '-R', path])
 
 
 def bind_drop(window, api):
@@ -135,8 +128,8 @@ def main():
     window = webview.create_window(
         APP_TITLE, ui_index(), js_api=api, width=1180, height=760,
         min_size=(860, 560), background_color='#0f1115')
-    # When frozen, the window takes the icon embedded in the exe; in dev, point at the .ico
-    icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'icon.ico')
+    # When frozen, the window takes the app's icon; in dev, point at the image
+    icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'icon.png')
     # http_server: module scripts from the Vite build don't load over file://
     webview.start(selfcheck.run if checking else bind_drop, (window, api), http_server=True, debug='--debug' in sys.argv,
                   icon=None if hasattr(sys, '_MEIPASS') else os.path.abspath(icon))

@@ -10,7 +10,7 @@ import encoders
 import render
 from encoders import CONTAINERS
 from engine import TEMP_TAG, Engine
-from ffmpeg import (AUDIO_EXTENSIONS, FFMPEG, NO_WINDOW, hardware_encoders, probe_audio,
+from ffmpeg import (AUDIO_EXTENSIONS, FFMPEG, hardware_encoders, probe_audio,
                     silent_remove)
 
 
@@ -19,7 +19,7 @@ def find_art(src, info, work):
     if info['art'] is not None:
         out = os.path.join(work, 'art.png')
         subprocess.run([FFMPEG, '-v', 'error', '-nostdin', '-y', '-i', src, '-map', f'0:{info["art"]}',
-                        '-frames:v', '1', out], capture_output=True, timeout=60, creationflags=NO_WINDOW)
+                        '-frames:v', '1', out], capture_output=True, timeout=60)
         if os.path.isfile(out) and os.path.getsize(out):
             return out
     return render.find_folder_art(src)
@@ -117,7 +117,7 @@ class ComposeEngine(Engine):
             cmd = [FFMPEG, '-v', 'error', '-nostdin', '-y', *picture.args(), '-map', '[vout]',
                    '-ss', f'{shown:.2f}', '-frames:v', '1', '-q:v', '3', 'preview.jpg']
             run = subprocess.run(cmd, capture_output=True, encoding='utf-8', errors='replace', timeout=60,
-                                 cwd=work, creationflags=NO_WINDOW)
+                                 cwd=work)
             out = os.path.join(work, 'preview.jpg')
             if run.returncode or not os.path.isfile(out):
                 return {'error': (run.stderr.strip().splitlines() or ['Preview failed'])[0]}

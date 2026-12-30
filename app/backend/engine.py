@@ -1,19 +1,18 @@
 """Job queue and parallel runner shared by every kind of job. Subclasses implement process()."""
 import os
 import subprocess
-import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from ffmpeg import NO_WINDOW, kill_tree, silent_remove
+from ffmpeg import kill, silent_remove
 
 TEMP_TAG = '.converting'
 
 
 def path_key(path):
-    """Same key for names that are the same file: Windows and (normally) macOS disks ignore case."""
-    return path.lower() if sys.platform == 'darwin' else os.path.normcase(path)
+    """Same key for names that are the same file: Mac disks normally ignore case."""
+    return path.lower()
 
 
 def _is_media(name, extensions):
@@ -89,7 +88,7 @@ class Engine:
     def add_paths(self, paths, recursive=True):
         """Add files and/or folders. Returns number of new jobs."""
         with self.lock:
-            known = {os.path.normcase(j.src) for j in self.jobs.values()}
+            known = {j.src for j in self.jobs.values()}
         new = []
         for p in paths:
             p = os.path.abspath(p)
@@ -100,10 +99,9 @@ class Engine:
             else:
                 continue
             for f, root in entries:
-                key = os.path.normcase(f)
-                if key in known:
+                if f in known:
                     continue
-                known.add(key)
+                known.add(f)
                 try:
                     size = os.path.getsize(f)
                 except OSError:
@@ -180,7 +178,7 @@ class Engine:
         self.cancel_event.set()
         with self.lock:
             for p in list(self.procs):
-                kill_tree(p)
+                kill(p)
             for j in self.jobs.values():
                 if j.status == 'queued':
                     j.status, j.message = 'cancelled', 'Cancelled'
@@ -250,8 +248,7 @@ class Engine:
     def _run_ffmpeg(self, job, cmd, duration, t0, cwd=None):
         """Run ffmpeg, reporting progress on the job. Returns (exit code, error lines)."""
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                text=True, encoding='utf-8', errors='replace',
-                                creationflags=NO_WINDOW, cwd=cwd)
+                                text=True, encoding='utf-8', errors='replace', cwd=cwd)
         with self.lock:
             self.procs.add(proc)
         errors = []

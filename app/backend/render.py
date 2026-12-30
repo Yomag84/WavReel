@@ -5,7 +5,6 @@ are referenced by plain file names and never need filter-graph escaping.
 """
 import os
 import re
-import sys
 import unicodedata
 
 from encoders import CONTAINERS, number
@@ -17,23 +16,11 @@ STILL_FPS = 10          # nothing moves in the picture, so more frames would onl
 
 ASPECTS = {'16:9': (16, 9), '9:16': (9, 16), '1:1': (1, 1), '4:5': (4, 5), '4:3': (4, 3), '21:9': (21, 9)}
 
-# name -> (regular, bold) in the Windows fonts folder
-FONT_FILES = {
-    'Segoe UI': ('segoeui.ttf', 'segoeuib.ttf'),
-    'Arial': ('arial.ttf', 'arialbd.ttf'),
-    'Verdana': ('verdana.ttf', 'verdanab.ttf'),
-    'Georgia': ('georgia.ttf', 'georgiab.ttf'),
-    'Times New Roman': ('times.ttf', 'timesbd.ttf'),
-    'Trebuchet MS': ('trebuc.ttf', 'trebucbd.ttf'),
-    'Consolas': ('consola.ttf', 'consolab.ttf'),
-    'Impact': ('impact.ttf', 'impact.ttf'),
-}
-FONT_DIR = os.path.join(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts')
-if sys.platform == 'darwin':
-    FONT_FILES = {name: (f'{name}.ttf', f'{name} Bold.ttf') for name in
-                  ('Arial', 'Verdana', 'Georgia', 'Times New Roman', 'Trebuchet MS', 'Courier New')}
-    FONT_FILES['Impact'] = ('Impact.ttf', 'Impact.ttf')
-    FONT_DIR = '/System/Library/Fonts/Supplemental'
+# name -> (regular, bold) in the folder of fonts that come with macOS
+FONT_DIR = '/System/Library/Fonts/Supplemental'
+FONT_FILES = {name: (f'{name}.ttf', f'{name} Bold.ttf') for name in
+              ('Arial', 'Verdana', 'Georgia', 'Times New Roman', 'Trebuchet MS', 'Courier New')}
+FONT_FILES['Impact'] = ('Impact.ttf', 'Impact.ttf')
 
 DEFAULTS = {
     'container': 'mp4', 'codec': 'h264', 'encoder': 'auto', 'quality': 'balanced', 'videoBitrate': 8,
@@ -44,7 +31,7 @@ DEFAULTS = {
     'viz': 'bars', 'vizColor1': '#ffffff', 'vizColor2': '#8fa6ff', 'vizPosition': 'bottom',
     'vizHeight': 25, 'vizOpacity': 90, 'vizBars': 64, 'vizGain': 1, 'vizPalette': 'magma',
     'text': True, 'title': '{title}', 'subtitle': '{artist}', 'textPosition': 'bottom', 'textAlign': 'center',
-    'font': next(iter(FONT_FILES)), 'textSize': 'medium', 'textColor': '#ffffff', 'textStyle': 'shadow',
+    'font': 'Arial', 'textSize': 'medium', 'textColor': '#ffffff', 'textStyle': 'shadow',
     'progressBar': False, 'progressColor': '#6d8cff', 'timer': False,
     'logo': '', 'logoCorner': 'top-right', 'logoSize': 12, 'logoOpacity': 90,
     'subtitles': 'off',

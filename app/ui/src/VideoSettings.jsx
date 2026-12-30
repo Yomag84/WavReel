@@ -4,7 +4,7 @@ import { Check, Color, More, Num, PathBox, Section, Seg, Select, Slider, Text } 
 import { IfExists, SaveTo } from './OutputSettings.jsx'
 import { CODEC_LABELS, CONTAINERS, PRESETS } from './settings.js'
 
-const GPU_LABELS = { nvidia: 'NVIDIA', intel: 'Intel', amd: 'AMD', apple: 'Apple' }
+const GPU_LABELS = { apple: 'Apple' }
 const POSITIONS = [['top', 'Top'], ['center', 'Middle'], ['bottom', 'Bottom']]
 
 /** One frame with the current options, redrawn shortly after each change. */

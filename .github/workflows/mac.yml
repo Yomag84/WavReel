@@ -1,10 +1,10 @@
 name: macOS build
 
-# Every run keeps both disk images as downloads on its page. Pushing a tag such as v1.0.0 also puts them on a release.
+# Every run keeps both disk images as downloads on its page. Pushing a tag such as v1.0.0-mac also puts them on a release.
 on:
   push:
-    branches: ['**']
-    tags: ['v*']
+    branches: [mac]
+    tags: ['v*-mac']
     paths: ['app/**', '.github/workflows/mac.yml']
   workflow_dispatch:
 
@@ -35,7 +35,7 @@ jobs:
           node-version: 22
       - name: Build
         run: |
-          case "$GITHUB_REF" in refs/tags/v*) export WAVREEL_VERSION="${GITHUB_REF_NAME#v}" ;; esac
+          case "$GITHUB_REF" in refs/tags/v*) v="${GITHUB_REF_NAME#v}"; export WAVREEL_VERSION="${v%-mac}" ;; esac
           ./build.sh ${{ matrix.label }}
       - name: Unit tests
         run: .venv-${{ matrix.label }}/bin/python -m unittest discover tests
@@ -69,5 +69,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --latest=false --generate-notes
           gh release upload "$GITHUB_REF_NAME" ./*.dmg --clobber

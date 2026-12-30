@@ -2,6 +2,7 @@
 
 Run by the macOS workflow. Prints one line per check; the process exits with 1 if any failed.
 """
+import json
 import os
 import platform
 import subprocess
@@ -84,6 +85,32 @@ def _conversions(window, api):
             _convert(api, 'audio', job.dest, {'format': fmt})
 
 
+def _player(window, api):
+    # one file the window plays as it is, and one that has to be converted while it plays
+    js = window.evaluate_js
+    with tempfile.TemporaryDirectory() as folder:
+        picture = ['-f', 'lavfi', '-i', 'testsrc2=s=640x360:r=30:d=12', '-f', 'lavfi', '-i', 'sine=440:duration=12',
+                   '-af', 'volume=0.02', '-pix_fmt', 'yuv420p']
+        files = {'direct.mp4': ['-c:v', 'libx264', '-c:a', 'aac'], 'converted.mkv': ['-c:v', 'mpeg4', '-c:a', 'libopus']}
+        for name, codecs in files.items():
+            subprocess.run([ffmpeg.FFMPEG, '-v', 'error', *picture, *codecs, os.path.join(folder, name)], check=True)
+        js("[...document.querySelectorAll('.tabs button')].find((b) => b.textContent === 'Player').click()")
+        paths = [os.path.join(folder, name) for name in files]
+        js(f'window.__playerDropped({json.dumps(api.player_expand(paths))})')
+        expect(_wait(lambda: js("document.querySelectorAll('.pick').length") == len(files), 5), 'files were not added')
+        for i, name in enumerate(files):
+            js(f"document.querySelectorAll('.pick')[{i}].click()")
+            source = 'index.m3u8' if name.startswith('converted') else 'media.mp4'
+            at = f"((v) => (v.src.endsWith('{source}') ? v.currentTime : 0))(document.querySelector('video'))"
+            expect(_wait(lambda: (js(at) or 0) > 1, 30), f'{name} did not play: '
+                   f"{js('(document.querySelector(`[role=alert]`) || {}).textContent')}")
+            js("document.querySelector('video').currentTime = 8")
+            expect(_wait(lambda: 8.5 < (js(at) or 0) < 12, 20), f'{name} did not play after jumping ahead')
+            print(f'     {name}: plays and seeks', flush=True)
+        js("[...document.querySelectorAll('.playlist button')].find((b) => b.textContent === 'Clear').click()")
+        expect(_wait(lambda: api._player.stream is None, 5), 'converting did not stop')
+
+
 def _downloader(window, api):
     import yt_dlp           # a secure connection also proves the bundled certificates are found
     with yt_dlp.YoutubeDL({'quiet': True}) as ydl:
@@ -94,7 +121,7 @@ def run(window, api):
     global failed
     bad = 0
     print(f'{platform.platform()} {platform.machine()}, GPU encoders: {api.gpu()}', flush=True)
-    for check in (_interface, _ffmpeg_features, _fonts, _conversions, _downloader):
+    for check in (_interface, _ffmpeg_features, _fonts, _conversions, _player, _downloader):
         try:
             check(window, api)
             print(f'ok   {check.__name__[1:]}', flush=True)

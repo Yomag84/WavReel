@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { call } from './api.js'
 import AudioSettings from './AudioSettings.jsx'
 import DownloadSettings from './DownloadSettings.jsx'
+import Player, { Glyph } from './Player.jsx'
 import { loadSettings, PAGES, saveSettings } from './settings.js'
 import VideoSettings from './VideoSettings.jsx'
 
@@ -46,11 +47,15 @@ export default function App() {
   const [dragging, setDragging] = useState(false)
   const [toast, setToast] = useState('')
   const [busy, setBusy] = useState(false)
+  const [now, setNow] = useState(null)               // what the player has open
+  const [theater, setTheaterState] = useState(false)
+  const player = useRef(null)
   const sync = useRef({ rev: 0, epoch: -1 })
 
   const target = settings.page
   const page = PAGES.find((p) => p.id === target) || PAGES[0]
   const downloading = target === 'download'
+  const inPlayer = target === 'player'
   const plural = (n) => `${n} ${page.noun}${n === 1 ? '' : 's'}`
 
   useEffect(() => {
@@ -94,6 +99,7 @@ export default function App() {
 
   // Poll the backend: fast while converting, slow when idle.
   useEffect(() => {
+    if (target === 'player') return
     let alive = true, timer
     const tick = async () => {
       let st
@@ -103,7 +109,23 @@ export default function App() {
     sync.current = { rev: 0, epoch: -1 }      // each page has its own queue
     tick()
     return () => { alive = false; clearTimeout(timer) }
-  }, [refresh])
+  }, [refresh, target])
+
+  // Full screen is the real window; the page only hides everything except the player.
+  const setTheater = (on) => {
+    if (on !== theater) { setTheaterState(on); call('fullscreen') }
+  }
+  useEffect(() => {
+    if (!theater) return
+    let filled = false          // left with the green button or the menu instead of ours
+    const check = () => {
+      if (window.innerHeight >= window.screen.height - 40) filled = true
+      else if (filled) setTheaterState(false)
+    }
+    check()
+    window.addEventListener('resize', check)
+    return () => window.removeEventListener('resize', check)
+  }, [theater])
 
   useEffect(() => {
     call('info').then(setInfo).catch(() => {})
@@ -113,7 +135,10 @@ export default function App() {
   // Drag & drop: the actual paths are delivered by the Python side.
   useEffect(() => {
     let depth = 0
-    const enter = (e) => { e.preventDefault(); depth++; setDragging(true) }
+    const enter = (e) => {
+      if (![...(e.dataTransfer?.types || [])].includes('Files')) return      // reordering the playlist
+      e.preventDefault(); depth++; setDragging(true)
+    }
     // A null relatedTarget means the drag left the window (or was cancelled), which
     // also covers dragleave events the counter missed and would otherwise strand the overlay.
     const leave = (e) => { depth = Math.max(0, depth - 1); if (!depth || !e.relatedTarget) { depth = 0; setDragging(false) } }
@@ -168,6 +193,14 @@ export default function App() {
     set({ page: id })
   }
 
+  const play = (path) => { openPage('player'); player.current.open(path) }
+  const convertFromPlayer = async (media) => {
+    const to = media.video ? 'audio' : 'video'
+    const n = await call('add_paths', to, [media.path], false)
+    openPage(to)
+    showToast(n ? `Added ${media.name}` : 'Already in the list')
+  }
+
   const start = async () => {
     if (!downloading && settings.outputMode === 'custom' && !settings.outputDir) {
       showToast('Choose an output folder first')
@@ -215,12 +248,20 @@ export default function App() {
   const eta = running && meta.overall > 0.02 ? meta.elapsed / meta.overall - meta.elapsed : 0
 
   return (
-    <div className="app">
+    <div className={`app ${theater ? 'theater' : ''}`}>
       <header className="topbar">
         <div className="brand">
           <img className="logo" src="./logo.svg" alt="" />
           <h1>WavReel</h1>
         </div>
+        {now && !inPlayer && (
+          <div className="nowchip">
+            <button className="tool" aria-label={now.playing ? 'Pause' : 'Play'} title={now.playing ? 'Pause' : 'Play'} onClick={() => player.current.toggle()}>
+              <Glyph name={now.playing ? 'pause' : 'play'} />
+            </button>
+            <button className="name" title={`Go to the player: ${now.name}`} onClick={() => openPage('player')}>{now.name}</button>
+          </div>
+        )}
         <nav className="tabs" aria-label="Pages">
           {PAGES.map((p) => (
             <button key={p.id} className={target === p.id ? 'on' : ''} aria-current={target === p.id ? 'page' : undefined}
@@ -230,7 +271,10 @@ export default function App() {
         {!info.ffmpeg && <div className="warn">ffmpeg not found — conversions will fail</div>}
       </header>
 
-      <div className="body">
+      <Player ref={player} active={inPlayer} recursive={settings.recursive} toast={showToast} onNow={setNow}
+              onConvert={convertFromPlayer} theater={theater} setTheater={setTheater} />
+
+      {!inPlayer && <><div className="body">
         <main className="queue">
           {downloading && (
             <form className="links" onSubmit={addLinks}>
@@ -304,7 +348,7 @@ export default function App() {
               <div className="tbody">
                 {visible.map((j) => (
                   <Row key={j.id} job={j} selected={selected.has(j.id)} onToggle={toggle}
-                       onReveal={(p) => call('reveal', p)} />
+                       onReveal={(p) => call('reveal', p)} onPlay={play} />
                 ))}
                 {visible.length === 0 && <div className="none">No files match this filter.</div>}
               </div>
@@ -341,22 +385,25 @@ export default function App() {
                 {downloading ? 'Download' : 'Convert'} {queued ? `${queued} ${downloading ? 'video' : 'file'}${queued > 1 ? 's' : ''}` : ''}
               </button>}
         </div>
-      </footer>
+      </footer></>}
 
-      {dragging && <div className="dropzone"><div>{downloading ? 'Paste links instead of dropping files' : `Drop ${page.noun}s or folders to add them`}</div></div>}
+      {dragging && <div className="dropzone"><div>{downloading ? 'Paste links instead of dropping files' : inPlayer ? 'Drop media or folders to play them' : `Drop ${page.noun}s or folders to add them`}</div></div>}
       {toast && <div className="toast">{toast}</div>}
     </div>
   )
 }
 
-function Row({ job, selected, onToggle, onReveal }) {
+function Row({ job, selected, onToggle, onReveal, onPlay }) {
   const p = Math.round(job.progress * 100)
   return (
     <div className={`tr ${selected ? 'sel' : ''}`} onClick={() => onToggle(job.id)}>
       <input type="checkbox" checked={selected} onChange={() => onToggle(job.id)} onClick={(e) => e.stopPropagation()} />
       <div className="file">
+        {!/^https?:/.test(job.src) && <button className="tool" aria-label={`Play ${job.name}`} title="Play the original" onClick={(e) => { e.stopPropagation(); onPlay(job.src) }}><Glyph name="play" /></button>}
+        <div>
         <div className="name" title={job.src}>{job.name}</div>
         <div className={/^https?:/.test(job.src) ? 'folder link-detail' : 'folder'} title={job.folder}>{'\u200e' + job.folder}</div>
+        </div>
       </div>
       <span className="r muted">{fmtSize(job.size)}</span>
       <span className={`badge ${job.status}`} title={job.message}>
@@ -365,11 +412,12 @@ function Row({ job, selected, onToggle, onReveal }) {
       <div className="prog">
         {job.status === 'running' && <><div className="bar"><div style={{ width: `${p}%` }} /></div><span title={job.message}>{p}%{/MB\/s/.test(job.message) ? ` · ${job.message}` : ''}</span></>}
         {job.status === 'error' && <span className="err" title={job.message}>{job.message}</span>}
-        {(job.status === 'done' || job.status === 'skipped') && job.dest && (
+        {(job.status === 'done' || job.status === 'skipped') && job.dest && (<>
+          <button className="link" onClick={(e) => { e.stopPropagation(); onPlay(job.dest) }}>Play</button>
           <button className="link" onClick={(e) => { e.stopPropagation(); onReveal(job.dest) }} title={job.dest}>
             Show file{job.status === 'done' && job.elapsed ? ` · ${job.elapsed}s` : ''}
           </button>
-        )}
+        </>)}
       </div>
     </div>
   )

@@ -15,6 +15,15 @@
 
 **Download.** Paste links from YouTube, TikTok, Instagram, Facebook, X, Vimeo, Reddit and [many other sites](https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md). Choose the quality (360p to 4K), audio only, subtitles and playlists. Only download videos you have the right to save, and follow each site's terms.
 
+**Player.** Plays almost any video or audio file, including ones from the other pages:
+- playlist with shuffle, repeat and automatic next; drop files or folders to add them
+- frame previews, waveforms and chapters on the position bar; frame stepping; loop any section (A-B)
+- 0.25× to 4× speed, volume, audio tracks, subtitles and lyrics with size and delay
+- fit, fill, rotate, mirror and colour adjustments, full screen, and saving a frame as a picture
+- keyboard shortcuts for everything, listed under Info
+
+Formats macOS can't play itself, such as MKV and AVI, are converted while they play; the file isn't changed.
+
 ## Install
 
 This is the Mac source. The Windows app has its own source on the [`main` branch](https://github.com/Yomag84/WavReel/tree/main); the two are kept separate and never merged.
@@ -63,6 +72,7 @@ Tests: `.venv/bin/python -m unittest discover tests`
 | `main.py` | Window, and the functions the interface can call |
 | `engine.py` | Job queue shared by all three pages |
 | `extract.py`, `compose.py`, `download.py` | Video to audio, audio to video, and downloads |
+| `player.py` | Player: file details, subtitles, and converting while playing |
 | `render.py` | Builds the picture for audio to video |
 | `encoders.py`, `ffmpeg.py` | Encoder settings; finding and running FFmpeg |
 | `selfcheck.py` | `--self-check`, which tests a finished build |

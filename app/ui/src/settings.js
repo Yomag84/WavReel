@@ -6,6 +6,7 @@ export const PAGES = [
     hint: 'Turn songs, podcasts or recordings into videos with artwork, a visualizer, titles and lyrics.' },
   { id: 'download', label: 'Download', noun: 'link', drop: 'Paste links above to get started',
     hint: 'Works with YouTube, TikTok, Instagram, Facebook, X, Vimeo, Reddit and many more. Only download videos you have the right to save.' },
+  { id: 'player', label: 'Player', noun: 'file', drop: '', hint: '' },
 ]
 
 export const DEFAULTS = {

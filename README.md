@@ -2,6 +2,17 @@
 <h1 align="center">WavReel</h1>
 <p align="center">Turn video into audio, audio into video, and links into files. A desktop app for Linux.</p>
 
+## Download
+
+| Your computer | Download |
+| --- | --- |
+| Windows | [WavReel.exe](https://github.com/Yomag84/WavReel/releases/latest/download/WavReel.exe) |
+| Mac with Apple silicon (M1 or newer) | [WavReel-mac-apple-silicon.dmg](https://github.com/Yomag84/WavReel/releases/download/v1.1.0-mac/WavReel-mac-apple-silicon.dmg) |
+| Mac with Intel | [WavReel-mac-intel.dmg](https://github.com/Yomag84/WavReel/releases/download/v1.1.0-mac/WavReel-mac-intel.dmg) |
+| Linux (Ubuntu 24.04 or newer, Intel or AMD) | [WavReel-linux-x86_64.deb](https://github.com/Yomag84/WavReel/releases/download/v1.1.0-linux/WavReel-linux-x86_64.deb) |
+
+The Mac and Linux versions are still being published. If a link says "Not Found", that file isn't up yet; see [all releases](https://github.com/Yomag84/WavReel/releases).
+
 ## What it does
 
 **Video to audio.** MP3, M4A, WAV, FLAC, Opus, OGG or the original track, for single files or whole folders. Audio that is already in the chosen format is copied without re-encoding.

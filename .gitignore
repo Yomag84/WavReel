@@ -4,6 +4,9 @@ dist/
 node_modules/
 __pycache__/
 .venv/
+.venv-*/
+.python/
+.tools/
 
 # ffmpeg is too large for GitHub; see README for where to put it
 app/ffmpeg/

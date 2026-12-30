@@ -7,8 +7,9 @@ import sys
 from PyInstaller.utils.hooks import collect_data_files
 
 MAC = sys.platform == 'darwin'
+ffmpeg_dir = os.environ.get('WAVREEL_FFMPEG') or 'ffmpeg'
 ffmpeg_names = ['ffmpeg', 'ffprobe'] if MAC else ['*.exe', '*.dll']
-ffmpeg_files = [(f, 'ffmpeg') for n in ffmpeg_names for f in glob.glob(f'ffmpeg/{n}')]
+ffmpeg_files = [(f, 'ffmpeg') for n in ffmpeg_names for f in glob.glob(f'{ffmpeg_dir}/{n}')]
 
 a = Analysis(
     ['backend/main.py'],

@@ -36,20 +36,17 @@ jobs:
       - name: Build
         run: |
           case "$GITHUB_REF" in refs/tags/v*) export WAVREEL_VERSION="${GITHUB_REF_NAME#v}" ;; esac
-          ./build.sh
+          ./build.sh ${{ matrix.label }}
       - name: Unit tests
-        run: .venv/bin/python -m unittest discover tests
+        run: .venv-${{ matrix.label }}/bin/python -m unittest discover tests
       - name: Check the app inside the disk image
         timeout-minutes: 10
         run: |
           hdiutil attach -nobrowse -mountpoint /tmp/wavreel "dist/WavReel-mac-${{ matrix.label }}.dmg"
           ditto /tmp/wavreel/WavReel.app /tmp/installed/WavReel.app
           hdiutil detach /tmp/wavreel
-          rm -rf dist/WavReel dist/WavReel.app ffmpeg      # so nothing from the build folder can help
+          rm -rf dist/${{ matrix.label }} ffmpeg      # so nothing from the build folder can help
           file /tmp/installed/WavReel.app/Contents/MacOS/WavReel
-          echo "Newest macOS any bundled file asks for:"
-          find /tmp/installed/WavReel.app -type f \( -perm +111 -o -name '*.dylib' -o -name '*.so' \) -print0 |
-            xargs -0 -n1 otool -l 2>/dev/null | awk '/minos|^ *version [0-9.]+$/ {print $2}' | sort -V | uniq -c | tail -4
           /tmp/installed/WavReel.app/Contents/MacOS/WavReel --self-check
       - uses: actions/upload-artifact@v4
         with:

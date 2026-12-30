@@ -43,10 +43,13 @@ You need Python 3.12+ and Node.js 20+. FFmpeg is downloaded for you, unless you 
 
 ```bash
 cd app
-./build.sh   # dist/WavReel-mac-apple-silicon.dmg or dist/WavReel-mac-intel.dmg
+./build.sh               # for this kind of Mac
+./build.sh all --check   # Apple silicon and Intel, testing each one (needs an Apple silicon Mac)
 ```
 
-The result matches the Mac it is built on. It may also need a macOS as new as that Mac's, especially with Homebrew's Python, so share the GitHub builds rather than your own. GitHub builds and tests both kinds after every push that changes the app: open the latest run of **macOS build** under Actions and download them from its Artifacts. Pushing a tag such as `v1.0.0` also publishes them as a release.
+The disk images are saved in `app/dist/`. Apple silicon Macs build the Intel version through Rosetta.
+
+GitHub builds and tests both kinds after every push that changes the app: open the latest run of **macOS build** under Actions and download them from its Artifacts. Pushing a tag such as `v1.0.0` also publishes them as a release.
 
 ## Keeping downloads working
 

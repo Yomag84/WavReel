@@ -179,8 +179,11 @@ def main():
     # When frozen, the window takes the icon embedded in the exe; in dev, point at the .ico
     icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'icon.ico')
     # http_server: module scripts from the Vite build don't load over file://
-    webview.start(bind_drop, (window, api), http_server=True, debug='--debug' in sys.argv,
-                  icon=None if hasattr(sys, '_MEIPASS') else os.path.abspath(icon))
+    try:
+        webview.start(bind_drop, (window, api), http_server=True, debug='--debug' in sys.argv,
+                      icon=None if hasattr(sys, '_MEIPASS') else os.path.abspath(icon))
+    finally:
+        api._player.stop()      # not atexit: Python can't start the clean-up thread that late
 
 
 if __name__ == '__main__':

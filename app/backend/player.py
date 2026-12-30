@@ -4,7 +4,6 @@ The window plays common files directly. Anything else (MKV, AVI, WMV, a second a
 converted while it plays: the page gets an HLS playlist covering the whole file, and FFmpeg makes
 each four-second piece when it is needed, so seeking works everywhere straight away.
 """
-import atexit
 import ctypes
 import functools
 import json
@@ -410,7 +409,6 @@ class Player:
         self.stream, self.server = None, None
         self.lock = threading.Lock()
         self.pictures = functools.lru_cache(maxsize=400)(self._make_picture)
-        atexit.register(self.stop)
 
     def _url(self, kind, path, name):
         with self.lock:
